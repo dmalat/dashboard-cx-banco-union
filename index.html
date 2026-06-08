@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estudio de Voz del Cliente — FGI Dashboard CX</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+
+:root{--bg:#0a0e17;--surface:#111827;--surface2:#1a2235;--surface3:#1f2d45;--border:#243047;--text:#e8edf5;--text-muted:#8899b4;--text-dim:#4f6380;--accent:#3b7cf4;--accent-light:#5b98ff;--accent-glow:rgba(59,124,244,.15);--green:#22c55e;--green-dim:rgba(34,197,94,.15);--yellow:#f59e0b;--yellow-dim:rgba(245,158,11,.15);--red:#ef4444;--red-dim:rgba(239,68,68,.15);--purple:#a855f7;--purple-dim:rgba(168,85,247,.15);--teal:#14b8a6;--teal-dim:rgba(20,184,166,.15)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(59,124,244,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(59,124,244,.03) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0}
+.header{position:sticky;top:0;z-index:100;background:rgba(10,14,23,.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:64px}
+.logo-badge{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--purple));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;letter-spacing:-1px}
+.header-title{font-size:15px;font-weight:600;letter-spacing:-.3px}
+.header-subtitle{font-size:11px;color:var(--text-muted)}
+.period-badge{background:var(--accent-glow);border:1px solid rgba(59,124,244,.3);border-radius:20px;padding:4px 14px;font-size:12px;color:var(--accent-light);font-weight:500;font-family:'DM Mono',monospace}
+.tabs-bar{position:sticky;top:64px;z-index:90;background:rgba(10,14,23,.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 32px;display:flex;gap:0}
+.tab-btn{padding:14px 18px;font-size:13px;font-weight:500;color:var(--text-muted);border:none;background:transparent;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;font-family:'DM Sans',sans-serif}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--accent-light);border-bottom-color:var(--accent)}
+.tab-btn.upload-btn{margin-left:auto;color:var(--accent-light)}
+.content{position:relative;z-index:1;padding:32px;max-width:1600px;margin:0 auto}
+.tab-panel{display:none}.tab-panel.active{display:block}
+.section-title{font-size:22px;font-weight:700;letter-spacing:-.5px}
+.section-subtitle{font-size:13px;color:var(--text-muted);margin-top:4px}
+.section-header{margin-bottom:24px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:24px}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;position:relative;overflow:hidden;transition:border-color .2s,transform .2s}
+.kpi-card:hover{border-color:var(--accent);transform:translateY(-1px)}
+.kpi-card::before{content:'';position:absolute;top:0;right:0;width:100px;height:100px;border-radius:50%;filter:blur(40px);opacity:.4}
+.kpi-card.blue::before{background:var(--accent)}.kpi-card.green::before{background:var(--green)}.kpi-card.yellow::before{background:var(--yellow)}.kpi-card.red::before{background:var(--red)}.kpi-card.purple::before{background:var(--purple)}.kpi-card.teal::before{background:var(--teal)}
+.kpi-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:12px}
+.kpi-value{font-size:42px;font-weight:700;letter-spacing:-2px;line-height:1;margin-bottom:8px;font-variant-numeric:tabular-nums}
+.kpi-card.blue .kpi-value{color:var(--accent-light)}.kpi-card.green .kpi-value{color:var(--green)}.kpi-card.yellow .kpi-value{color:var(--yellow)}.kpi-card.red .kpi-value{color:var(--red)}.kpi-card.purple .kpi-value{color:var(--purple)}.kpi-card.teal .kpi-value{color:var(--teal)}
+.kpi-meta{font-size:12px;color:var(--text-muted)}
+.kpi-trend{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:20px;margin-right:6px}
+.kpi-trend.up{color:var(--green);background:var(--green-dim)}.kpi-trend.down{color:var(--red);background:var(--red-dim)}
+.kpi-bench{font-size:11px;color:var(--text-dim)}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:24px}
+.chart-card-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px}
+.chart-card-title{font-size:15px;font-weight:600;color:var(--text)}
+.chart-card-subtitle{font-size:12px;color:var(--text-muted);margin-top:2px}
+.chart-wrap{position:relative;width:100%}
+.data-table{width:100%;border-collapse:collapse;font-size:13px}
+.data-table th{text-align:left;padding:10px 14px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--text-dim);border-bottom:1px solid var(--border)}
+.data-table td{padding:12px 14px;border-bottom:1px solid rgba(36,48,71,.5);color:var(--text)}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tr:hover td{background:rgba(59,124,244,.04)}
+.metric-pill{display:inline-flex;align-items:center;gap:5px;font-family:'DM Mono',monospace;font-size:13px;font-weight:500;padding:3px 10px;border-radius:6px}
+.metric-pill.nps{background:var(--accent-glow);color:var(--accent-light);border:1px solid rgba(59,124,244,.2)}
+.metric-pill.ces{background:var(--teal-dim);color:var(--teal);border:1px solid rgba(20,184,166,.2)}
+.metric-pill.csat{background:var(--green-dim);color:var(--green);border:1px solid rgba(34,197,94,.2)}
+.metric-pill.dsat{background:var(--red-dim);color:var(--red);border:1px solid rgba(239,68,68,.2)}
+.metric-pill.purple{background:var(--purple-dim);color:var(--purple);border:1px solid rgba(168,85,247,.2)}
+.bar-gauge-wrap{margin-bottom:14px}
+.bar-gauge-label{display:flex;justify-content:space-between;margin-bottom:5px;font-size:12px}
+.bar-gauge-label span:first-child{color:var(--text-muted)}
+.bar-gauge-label span:last-child{font-weight:600;font-family:'DM Mono',monospace;color:var(--text)}
+.bar-gauge-track{height:6px;background:var(--border);border-radius:4px;overflow:hidden}
+.bar-gauge-fill{height:100%;border-radius:4px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.canal-selector{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.canal-btn{padding:7px 16px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text-muted);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;font-family:'DM Sans',sans-serif}
+.canal-btn:hover{border-color:var(--accent);color:var(--text)}
+.canal-btn.active{background:var(--accent-glow);border-color:var(--accent);color:var(--accent-light)}
+.divider{border:none;border-top:1px solid var(--border);margin:24px 0}
+.legend{display:flex;gap:16px;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted)}
+.legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.region-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:24px}
+.region-cell{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px 12px;text-align:center;transition:all .2s}
+.region-cell:hover{border-color:var(--accent);background:var(--surface3)}
+.region-name{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--text-muted);margin-bottom:8px}
+.region-nps{font-size:22px;font-weight:700;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.region-sub{font-size:10px;color:var(--text-dim);margin-top:4px;font-family:'DM Mono',monospace}
+.coef-bar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.coef-name{width:200px;font-size:12px;color:var(--text-muted);flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.coef-track{flex:1;height:8px;background:var(--border);border-radius:4px;overflow:hidden}
+.coef-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--purple),var(--accent))}
+.coef-val{width:50px;text-align:right;font-size:12px;font-family:'DM Mono',monospace;color:var(--purple);font-weight:600;flex-shrink:0}
+.upload-zone{border:2px dashed var(--border);border-radius:16px;padding:48px 32px;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface);position:relative}
+.upload-zone:hover,.upload-zone.drag-over{border-color:var(--accent);background:var(--surface2)}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-icon{font-size:40px;margin-bottom:12px;opacity:.6}
+.upload-title{font-size:17px;font-weight:600;color:var(--text);margin-bottom:6px}
+.upload-sub{font-size:13px;color:var(--text-muted)}
+.periodo-selector{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+.periodo-selector label{font-size:13px;color:var(--text-muted);font-weight:500}
+.periodo-input{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;padding:8px 14px;outline:none;transition:border-color .2s}
+.periodo-input:focus{border-color:var(--accent)}
+.escala-toggle{display:flex;gap:0;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.escala-btn{padding:8px 16px;font-size:12px;font-weight:500;background:var(--surface2);color:var(--text-muted);border:none;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s}
+.escala-btn.active{background:var(--accent-glow);color:var(--accent-light)}
+.file-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.file-card.loaded{border-color:rgba(34,197,94,.4)}.file-card.error{border-color:rgba(239,68,68,.4)}
+.file-icon{font-size:24px;flex-shrink:0}
+.file-name{font-size:13px;font-weight:600;color:var(--text)}
+.file-meta{font-size:12px;color:var(--text-muted);margin-top:2px}
+.file-status{font-size:12px;font-weight:600}
+.file-status.ok{color:var(--green)}.file-status.err{color:var(--red)}
+.action-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;transition:all .18s;border:none;font-family:'DM Sans',sans-serif}
+.action-btn.primary{background:var(--accent);color:#fff}
+.action-btn.primary:hover{background:var(--accent-light)}
+.action-btn.secondary{background:var(--surface2);color:var(--text-muted);border:1px solid var(--border)}
+.action-btn.secondary:hover{border-color:var(--accent);color:var(--text)}
+.action-btn.danger{background:var(--red-dim);color:var(--red);border:1px solid rgba(239,68,68,.3)}
+.action-btn:disabled{opacity:.4;cursor:not-allowed}
+.step-badge{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--accent-glow);border:1px solid rgba(59,124,244,.4);font-size:11px;font-weight:700;color:var(--accent-light);flex-shrink:0}
+.step-row{display:flex;align-items:flex-start;gap:12px;margin-bottom:20px}
+.step-content{flex:1}
+.step-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:6px}
+.success-banner{background:var(--green-dim);border:1px solid rgba(34,197,94,.3);border-radius:12px;padding:16px 20px;display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.warning-banner{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);border-radius:12px;padding:14px 18px;font-size:13px;color:#f59e0b;margin-bottom:16px}
+.periodos-list{display:flex;flex-direction:column;gap:8px}
+.periodo-item{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:12px}
+.periodo-item .p-label{font-size:13px;font-weight:600;color:var(--accent-light);font-family:'DM Mono',monospace;width:80px;flex-shrink:0}
+.periodo-item .p-metrics{flex:1;display:flex;gap:16px;flex-wrap:wrap}
+.periodo-item .p-metric{font-size:12px;color:var(--text-muted)}
+.periodo-item .p-scale{font-size:10px;color:var(--text-dim);background:var(--border);padding:2px 8px;border-radius:10px}
+.tab-inner{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:20px;flex-wrap:wrap}
+.tab-inner-btn{padding:8px 16px;font-size:12px;font-weight:500;color:var(--text-muted);background:transparent;border:none;cursor:pointer;border-bottom:2px solid transparent;font-family:'DM Sans',sans-serif;transition:all .15s}
+.tab-inner-btn.active{color:var(--accent-light);border-bottom-color:var(--accent)}
+.tab-inner-panel{display:none}.tab-inner-panel.active{display:block}
+.hbar{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.hbar-label{width:260px;font-size:12px;color:var(--text-muted);flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbar-track{flex:1;height:8px;background:var(--border);border-radius:4px;overflow:hidden}
+.hbar-fill{height:100%;border-radius:4px}
+.hbar-val{width:40px;text-align:right;font-size:12px;font-family:'DM Mono',monospace;color:var(--text-muted);flex-shrink:0}
+.comment-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:8px;transition:border-color .15s}
+.comment-card:hover{border-color:var(--accent)}
+.comment-card .cc-header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.comment-card .cc-text{font-size:13px;color:var(--text);line-height:1.6}
+.comment-card .cc-source{font-size:11px;color:var(--text-dim);margin-top:6px}
+.seg-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;text-transform:uppercase;letter-spacing:.5px}
+.seg-badge.Promotor{background:var(--green-dim);color:var(--green)}
+.seg-badge.Neutro{background:var(--yellow-dim);color:var(--yellow)}
+.seg-badge.Detractor{background:var(--red-dim);color:var(--red)}
+.filter-select{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px;font-family:'DM Sans',sans-serif;padding:7px 12px;outline:none;transition:border-color .15s;cursor:pointer}
+.filter-select:focus{border-color:var(--accent)}
+.filter-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:20px}
+.wordcloud-wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 0}
+.wc-word{font-weight:500;transition:color .15s;cursor:default}
+.wc-word:hover{color:var(--accent-light)!important}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+@media(max-width:1200px){.grid-4{grid-template-columns:repeat(2,1fr)}.region-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:768px){.content{padding:16px}.grid-3,.grid-2{grid-template-columns:1fr}.region-grid{grid-template-columns:repeat(2,1fr)}}
+
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div style="display:flex;align-items:center;gap:16px;">
+    <div class="logo-badge">CX</div>
+    <div>
+      <div class="header-title">Estudio de Voz del Cliente</div>
+      <div class="header-subtitle">Dashboard de Experiencia del Cliente — FGI</div>
+    </div>
+  </div>
+  <span class="period-badge">1Q 2026</span>
+</header>
+
+<nav class="tabs-bar">
+  <button class="tab-btn active" onclick="switchTab('resumen')">Resumen General</button>
+  <button class="tab-btn" onclick="switchTab('tendencia')">Tendencia 2025–2026</button>
+  <button class="tab-btn" onclick="switchTab('canales')">Canales</button>
+  <button class="tab-btn" onclick="switchTab('regiones')">Regiones</button>
+  <button class="tab-btn" onclick="switchTab('atributos')">Atributos & Regresión</button>
+  <button class="tab-btn" onclick="switchTab('voc')">💬 Voz del Cliente</button>
+  <button class="tab-btn upload-btn" onclick="switchTab('cargar')">⊕ Cargar Datos</button>
+</nav>
+
+<main class="content">
+<!-- TAB RESUMEN -->
+<section class="tab-panel active" id="tab-resumen">
+  <div class="section-header">
+    <div class="section-title">Resumen General · 1Q 2026</div>
+    <div class="section-subtitle">Métricas globales de experiencia del cliente · n = 3,344 respuestas</div>
+  </div>
+  <div class="grid-4">
+    <div class="kpi-card blue">
+      <div class="kpi-label">NPS — Net Promoter Score</div>
+      <div class="kpi-value">48.3%</div>
+      <div class="kpi-meta"><span class="kpi-trend up">▲ +2.5pp</span><span class="kpi-bench">vs Bench 68%</span></div>
+      <div style="margin-top:14px;font-size:11px;color:var(--text-dim)">Promotores: <b style="color:var(--green)">56.4%</b> · Detractores: <b style="color:var(--red)">8.2%</b></div>
+    </div>
+    <div class="kpi-card teal">
+      <div class="kpi-label">CES — Customer Effort Score</div>
+      <div class="kpi-value">71.2%</div>
+      <div class="kpi-meta"><span class="kpi-trend up">▲ +0.6pp</span><span class="kpi-bench">Bench 75%</span></div>
+      <div style="margin-top:14px;font-size:11px;color:var(--text-dim)">Top2Box (6 y 7) escala 1–7</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">CSAT — Satisfacción Global</div>
+      <div class="kpi-value">88.5%</div>
+      <div class="kpi-meta"><span class="kpi-trend up">▲ +0.5pp</span><span class="kpi-bench">Bench 85% ↑</span></div>
+      <div style="margin-top:14px;font-size:11px;color:var(--text-dim)">Top2Box (4 y 5) escala 1–5</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">DSAT — Insatisfacción</div>
+      <div class="kpi-value">1.05%</div>
+      <div class="kpi-meta"><span class="kpi-trend down">▼ -0.2pp</span><span class="kpi-bench">Bench 5%</span></div>
+      <div style="margin-top:14px;font-size:11px;color:var(--text-dim)">Bottom Box (1) escala CSAT</div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-card-header"><div><div class="chart-card-title">Distribución NPS</div><div class="chart-card-subtitle">Promotores · Neutros · Detractores</div></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center;">
+        <div class="chart-wrap" style="height:200px;"><canvas id="chartNpsDonut"></canvas></div>
+        <div>
+          <div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:12px;color:var(--green)">● Promotores (9–10)</span><span style="font-size:13px;font-weight:700;font-family:'DM Mono',monospace;color:var(--green)">56.4%</span></div><div class="bar-gauge-track"><div class="bar-gauge-fill" style="width:56.4%;background:var(--green)"></div></div></div>
+          <div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:12px;color:var(--yellow)">● Neutros (7–8)</span><span style="font-size:13px;font-weight:700;font-family:'DM Mono',monospace;color:var(--yellow)">35.4%</span></div><div class="bar-gauge-track"><div class="bar-gauge-fill" style="width:35.4%;background:var(--yellow)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:12px;color:var(--red)">● Detractores (0–6)</span><span style="font-size:13px;font-weight:700;font-family:'DM Mono',monospace;color:var(--red)">8.2%</span></div><div class="bar-gauge-track"><div class="bar-gauge-fill" style="width:8.2%;background:var(--red)"></div></div></div>
+          <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);"><div style="font-size:11px;color:var(--text-dim);margin-bottom:4px;">NPS RESULTANTE</div><div style="font-size:30px;font-weight:700;letter-spacing:-1px;color:var(--accent-light);">48.3%</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header"><div><div class="chart-card-title">Atributos CSAT Global</div><div class="chart-card-subtitle">1Q 2026 (escala 1–5) vs 1Q 2025 (escala 0–10) · <span style="color:#f59e0b">⚠ escalas distintas</span></div></div></div>
+      <div class="chart-wrap" style="height:240px;"><canvas id="chartAtributosRadar"></canvas></div>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-card-header"><div><div class="chart-card-title">Atributos de Servicio — Top2Box CSAT · 1Q 2026 (escala 1–5)</div><div class="chart-card-subtitle">Elementos Tangibles · Fiabilidad · Capacidad de Respuesta · Seguridad · Empatía</div></div></div>
+    <div>
+      <div class="bar-gauge-wrap"><div class="bar-gauge-label"><span>Empatía</span><span style="color:var(--green)">89.5%</span></div><div class="bar-gauge-track"><div class="bar-gauge-fill" style="width:89.5%;background:linear-gradient(90deg,var(--green),var(--teal))"></div></div></div>
+      <div class="bar-gauge-wrap"><div class="bar-gauge-label"><span>Seguridad</span><span style="color:var(--green)">89.7%</span></div><div class="bar-gauge-track"><div class="bar-gauge-fill" style="width:89.7%;background:linear-gradient(90deg,var(--green),var(--teal))"></div></div></div>
+      <div class="bar-gauge-wrap"><div class="bar-gauge-label"><span>Elementos Tangibles</span><span style="color:var(--accent-light)">88.2%</span></div><div class="bar-gauge-track"><div class="bar-gauge-fill" style="width:88.2%;background:linear-gradient(90deg,var(--accent),var(--purple))"></div></div></div>
+      <div class="bar-gauge-wrap"><div class="bar-gauge-label"><span>Fiabilidad</span><span style="color:var(--accent-light)">87.3%</span></div><div class="bar-gauge-track"><div class="bar-gauge-fill" style="width:87.3%;background:linear-gradient(90deg,var(--accent),var(--purple))"></div></div></div>
+      <div class="bar-gauge-wrap"><div class="bar-gauge-label"><span>Capacidad de Respuesta</span><span style="color:var(--yellow)">76.0%</span></div><div class="bar-gauge-track"><div class="bar-gauge-fill" style="width:76%;background:linear-gradient(90deg,var(--yellow),#f97316)"></div></div></div>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-card-header"><div><div class="chart-card-title">Métricas por Canal · 1Q 2026</div><div class="chart-card-subtitle">NPS · CES · CSAT · DSAT por punto de contacto</div></div></div>
+    <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Canal</th><th>NPS</th><th>CES</th><th>CSAT</th><th>DSAT</th><th>Ranking CSAT</th></tr></thead><tbody id="tableCanalResumen"></tbody></table></div>
+  </div>
+</section>
+
+<!-- TAB TENDENCIA -->
+<section class="tab-panel" id="tab-tendencia">
+  <div class="section-header">
+    <div class="section-title">Evolución Trimestral</div>
+    <div class="section-subtitle">Métricas globales del banco · 1Q 2025 → 1Q 2026</div>
+    <div style="margin-top:10px;display:inline-flex;gap:10px;flex-wrap:wrap;">
+      <span style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);border-radius:8px;padding:6px 14px;font-size:12px;color:#f59e0b;">⚠ <b>CSAT 2025:</b> escala 0–10 · Top Box = 8, 9 y 10</span>
+      <span style="background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);border-radius:8px;padding:6px 14px;font-size:12px;color:#22c55e;">✓ <b>CSAT 1Q 2026:</b> escala 1–5 · Top2Box = 4 y 5</span>
+      <span style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:6px 14px;font-size:12px;color:#ef4444;">Los valores de CSAT no son directamente comparables por cambio de escala</span>
+    </div>
+  </div>
+  <div class="grid-4">
+    <div class="kpi-card blue"><div class="kpi-label">NPS 1Q 2025</div><div class="kpi-value" style="font-size:32px;">42.7%</div></div>
+    <div class="kpi-card blue"><div class="kpi-label">NPS 4Q 2025</div><div class="kpi-value" style="font-size:32px;">45.7%</div></div>
+    <div class="kpi-card blue"><div class="kpi-label">NPS 1Q 2026</div><div class="kpi-value" style="font-size:32px;">48.3%</div></div>
+    <div class="kpi-card green"><div class="kpi-label">Variación anual</div><div class="kpi-value" style="font-size:32px;color:var(--green)">+5.6pp</div></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-card-header">
+      <div><div class="chart-card-title">Evolución NPS — Trimestral</div><div class="chart-card-subtitle">Benchmark del sector: 68%</div></div>
+      <div class="legend"><div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>NPS FGI</div><div class="legend-item"><div class="legend-dot" style="background:var(--red);opacity:.6"></div>Benchmark</div></div>
+    </div>
+    <div class="chart-wrap" style="height:280px;"><canvas id="chartTendenciaNPS"></canvas></div>
+  </div>
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-card-header"><div><div class="chart-card-title">Evolución CSAT</div><div class="chart-card-subtitle">2025: escala 0–10 (Top Box 8,9,10) | 2026: escala 1–5 (Top2Box 4,5) · <span style="color:#f59e0b">⚠ escalas distintas</span></div></div></div>
+      <div class="chart-wrap" style="height:240px;"><canvas id="chartTendenciaCSAT"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header"><div><div class="chart-card-title">Evolución Atributos CSAT</div><div class="chart-card-subtitle">2025: escala 0–10 · 2026: escala 1–5 · <span style="color:#f59e0b">⚠ escalas distintas</span></div></div></div>
+      <div class="chart-wrap" style="height:240px;"><canvas id="chartTendenciaAtributos"></canvas></div>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-card-header"><div><div class="chart-card-title">Comparativa de Métricas por Trimestre</div><div class="chart-card-subtitle">NPS · CSAT · Atributos — <span style="color:#f59e0b">⚠ CSAT: 2025 escala 0–10 · 2026 escala 1–5 (no comparables)</span></div></div></div>
+    <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Métrica</th><th>1Q 2025</th><th>2Q 2025</th><th>3Q 2025</th><th>4Q 2025</th><th>1Q 2026</th><th>Δ anual</th></tr></thead><tbody id="tableTendencia"></tbody></table></div>
+  </div>
+</section>
+
+<!-- TAB CANALES -->
+<section class="tab-panel" id="tab-canales">
+  <div class="section-header"><div class="section-title">Análisis por Canal · 1Q 2026</div><div class="section-subtitle">Seleccione un canal para ver el detalle de atributos y métricas</div></div>
+  <div class="canal-selector" id="canalSelector"></div>
+  <div class="grid-4" id="kpiCanal"></div>
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-card-header"><div><div class="chart-card-title" id="canalAtributosTitle">Atributos del Canal</div><div class="chart-card-subtitle">CSAT Top2Box y DSAT Bottom Box</div></div></div>
+      <div id="canalAtributosContent"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header"><div><div class="chart-card-title">Comparativa Canales — NPS</div><div class="chart-card-subtitle">Ranking de canales por NPS</div></div></div>
+      <div class="chart-wrap" style="height:300px;"><canvas id="chartCanalNPS"></canvas></div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-card-header"><div><div class="chart-card-title">Comparativa Canales — CSAT vs DSAT</div><div class="chart-card-subtitle">CSAT eje izq. (bench 85%) · DSAT eje der. (bench 5%)</div></div></div>
+      <div class="chart-wrap" style="height:280px;"><canvas id="chartCanalCSAT"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header"><div><div class="chart-card-title">Comparativa Canales — CES</div><div class="chart-card-subtitle">Facilidad de uso por canal</div></div></div>
+      <div class="chart-wrap" style="height:280px;"><canvas id="chartCanalCES"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- TAB REGIONES -->
+<section class="tab-panel" id="tab-regiones">
+  <div class="section-header"><div class="section-title">Análisis Regional · 1Q 2026</div><div class="section-subtitle">Métricas por departamento del país · Nacional como referencia de Call Center</div></div>
+  <div class="region-grid" id="regionGrid"></div>
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-card-header"><div><div class="chart-card-title">NPS por Región</div><div class="chart-card-subtitle">Ranking departamental · <span style="color:rgba(239,68,68,.85)">— — Benchmark 68%</span></div></div></div>
+      <div class="chart-wrap" style="height:300px;"><canvas id="chartRegionNPS"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header"><div><div class="chart-card-title">CSAT vs DSAT por Región</div><div class="chart-card-subtitle">CSAT eje izq. <span style="color:rgba(34,197,94,.85)">— — bench 85%</span> · DSAT eje der. <span style="color:#ef4444">● punto por región</span> <span style="color:rgba(239,68,68,.7)">— — bench 5%</span></div></div></div>
+      <div class="chart-wrap" style="height:300px;"><canvas id="chartRegionCSAT"></canvas></div>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-card-header"><div><div class="chart-card-title">Atributos CSAT por Región</div><div class="chart-card-subtitle">Top2Box de las 5 dimensiones por departamento</div></div></div>
+    <div class="chart-wrap" style="height:320px;"><canvas id="chartRegionAtributos"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-card-header"><div><div class="chart-card-title">Tabla Completa de Métricas Regionales</div><div class="chart-card-subtitle">NPS · CES · CSAT · DSAT por región</div></div></div>
+    <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Región</th><th>NPS</th><th>CES</th><th>CSAT</th><th>DSAT</th><th>Elem. Tangibles</th><th>Fiabilidad</th><th>Cap. Respuesta</th><th>Seguridad</th><th>Empatía</th></tr></thead><tbody id="tableRegiones"></tbody></table></div>
+  </div>
+</section>
+
+<!-- TAB ATRIBUTOS -->
+<section class="tab-panel" id="tab-atributos">
+  <div class="section-header"><div class="section-title">Análisis de Atributos & Regresión Múltiple</div><div class="section-subtitle">Impacto de los atributos del servicio en la CSAT — Modelo de regresión por canal y región</div></div>
+  <div class="chart-card">
+    <div class="chart-card-header"><div><div class="chart-card-title">R² Ajustado por Canal</div><div class="chart-card-subtitle">Nivel de explicación de los 5 atributos sobre la CSAT (1 = máxima relación)</div></div></div>
+    <div id="r2CanalBars"></div>
+  </div>
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-card-header"><div><div class="chart-card-title">Importancia de Atributos por Canal</div><div class="chart-card-subtitle">Coeficientes de regresión normalizados</div></div></div>
+      <div class="chart-wrap" style="height:320px;"><canvas id="chartCoefCanal"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header"><div><div class="chart-card-title">R² Ajustado por Región</div><div class="chart-card-subtitle">Nivel de explicación del modelo por departamento</div></div></div>
+      <div id="r2RegionBars"></div>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-card-header"><div><div class="chart-card-title">Mapa de Calor — Coeficientes de Impacto</div><div class="chart-card-subtitle">Importancia relativa de cada atributo en la CSAT por canal</div></div></div>
+    <div style="overflow-x:auto;"><table class="data-table" id="heatmapTable"></table></div>
+  </div>
+</section>
+
+<!-- TAB VOZ DEL CLIENTE -->
+<section class="tab-panel" id="tab-voc">
+  <div class="section-header"><div class="section-title">Voz del Cliente · 1Q 2026</div><div class="section-subtitle">Análisis de texto libre, categorías de contacto y observaciones · n = 3,344 encuestados · 181 con comentario abierto</div></div>
+  <div class="grid-4" id="vocKpis"></div>
+  <div class="tab-inner">
+    <button class="tab-inner-btn active" onclick="switchVocTab('categorias')">📊 Categorías</button>
+    <button class="tab-inner-btn" onclick="switchVocTab('canal')">🏦 Por Canal</button>
+    <button class="tab-inner-btn" onclick="switchVocTab('segmento')">👥 Por Segmento NPS</button>
+    <button class="tab-inner-btn" onclick="switchVocTab('observaciones')">💬 Observaciones</button>
+    <button class="tab-inner-btn" onclick="switchVocTab('insights')">✦ Insights</button>
+  </div>
+  <div class="tab-inner-panel active" id="vocpanel-categorias">
+    <div class="grid-2">
+      <div class="chart-card"><div class="chart-card-header"><div><div class="chart-card-title">Top Categorías de Contacto</div><div class="chart-card-subtitle">Principal motivo mencionado</div></div></div><div id="catBarsGlobal"></div></div>
+      <div class="chart-card"><div class="chart-card-header"><div><div class="chart-card-title">Menciones en Respuesta Abierta</div><div class="chart-card-subtitle">Frases más frecuentes (excluyendo respuestas neutras)</div></div></div><div class="wordcloud-wrap" id="wordcloudWrap"></div></div>
+    </div>
+    <div class="chart-card"><div class="chart-card-header"><div><div class="chart-card-title">Categorías por Región</div><div class="chart-card-subtitle">Top 3 menciones por departamento</div></div></div><div style="overflow-x:auto;" id="catRegionalTable"></div></div>
+  </div>
+  <div class="tab-inner-panel" id="vocpanel-canal">
+    <div class="canal-selector" id="vocCanalSelector"></div>
+    <div class="grid-2">
+      <div class="chart-card"><div class="chart-card-header"><div><div class="chart-card-title" id="vocCanalTitle">Categorías del Canal</div><div class="chart-card-subtitle">Top menciones por canal seleccionado</div></div></div><div id="vocCanalBarsContent"></div></div>
+      <div class="chart-card"><div class="chart-card-header"><div><div class="chart-card-title">Comparativa de Categorías</div><div class="chart-card-subtitle">Top categorías en todos los canales</div></div></div><div class="chart-wrap" style="height:320px;"><canvas id="chartCatCanal"></canvas></div></div>
+    </div>
+  </div>
+  <div class="tab-inner-panel" id="vocpanel-segmento">
+    <div class="grid-3">
+      <div class="chart-card" style="border-color:rgba(239,68,68,.3);"><div class="chart-card-header"><div><div class="chart-card-title" style="color:var(--red)">🔴 Detractores</div><div class="chart-card-subtitle">NPS 0–6</div></div></div><div id="segDetractorBars"></div></div>
+      <div class="chart-card" style="border-color:rgba(245,158,11,.3);"><div class="chart-card-header"><div><div class="chart-card-title" style="color:var(--yellow)">🟡 Neutros</div><div class="chart-card-subtitle">NPS 7–8</div></div></div><div id="segNeutroBars"></div></div>
+      <div class="chart-card" style="border-color:rgba(34,197,94,.3);"><div class="chart-card-header"><div><div class="chart-card-title" style="color:var(--green)">🟢 Promotores</div><div class="chart-card-subtitle">NPS 9–10</div></div></div><div id="segPromotorBars"></div></div>
+    </div>
+    <div class="chart-card"><div class="chart-card-header"><div><div class="chart-card-title">Distribución de categorías por segmento NPS</div></div></div><div class="chart-wrap" style="height:300px;"><canvas id="chartCatSeg"></canvas></div></div>
+  </div>
+  <div class="tab-inner-panel" id="vocpanel-observaciones">
+    <div class="filter-bar">
+      <select class="filter-select" id="obsFilterCanal" onchange="filterObs()"><option value="">Todos los canales</option></select>
+      <select class="filter-select" id="obsFilterSeg" onchange="filterObs()"><option value="">Todos los segmentos</option><option value="Promotor">Promotores</option><option value="Neutro">Neutros</option><option value="Detractor">Detractores</option></select>
+      <select class="filter-select" id="obsFilterCat" onchange="filterObs()"><option value="">Todas las categorías</option></select>
+      <span style="font-size:12px;color:var(--text-muted);" id="obsCount"></span>
+    </div>
+    <div id="obsGrid"></div>
+    <div style="text-align:center;margin-top:16px;" id="obsShowMore"></div>
+  </div>
+  <div class="tab-inner-panel" id="vocpanel-insights">
+    <div class="chart-card" style="border-color:rgba(59,124,244,.25);margin-bottom:20px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;"><span style="font-size:18px;">📋</span><div><div class="chart-card-title">Resumen Ejecutivo</div><div class="chart-card-subtitle">Síntesis de los principales hallazgos · 1Q 2026</div></div></div>
+      <div style="font-size:13px;color:var(--text);line-height:1.8;">El banco registró <b style="color:var(--accent-light)">3,344 encuestas</b> en el 1Q 2026 con un NPS global de <b style="color:var(--accent-light)">48.3%</b> y CSAT de <b style="color:var(--green)">88.5%</b>. El análisis de texto libre revela que el <b style="color:var(--yellow)">27.6% de los encuestados</b> (924 personas) mencionó espontáneamente <b>filas largas y demoras</b> como su principal preocupación, siendo el pain point dominante en 6 de los 8 canales. Le siguen en relevancia los <b>problemas con Banca Móvil y Yasta</b> (416 menciones combinadas) y las <b>condiciones crediticias</b> (182). Los canales con mayor concentración de detractores son <b style="color:var(--red)">Contact Center (11.4%)</b> y <b style="color:var(--red)">ATM (11.3%)</b>, mientras que <b style="color:var(--green)">Microcréditos (5.4%)</b> y <b style="color:var(--green)">Unimovil (5.7%)</b> muestran la menor insatisfacción.</div>
+    </div>
+    <div class="grid-2" style="margin-bottom:20px;">
+      <div class="chart-card" style="border-color:rgba(239,68,68,.2);">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;"><span style="font-size:18px;">⚡</span><div><div class="chart-card-title">Principales Puntos de Dolor</div></div></div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="padding:12px;background:var(--surface2);border-radius:10px;border-left:3px solid var(--red);"><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px;">1. Tiempos de espera y filas — 924 menciones (27.6%)</div><div style="font-size:12px;color:var(--text-muted);line-height:1.6;">Afecta principalmente Cajas (228), Plataforma (181) y Microcréditos (129). Problema estructural transversal que impacta a promotores, neutros y detractores por igual.</div></div>
+          <div style="padding:12px;background:var(--surface2);border-radius:10px;border-left:3px solid var(--yellow);"><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px;">2. Problemas con apps móviles — 416 menciones (12.4%)</div><div style="font-size:12px;color:var(--text-muted);line-height:1.6;">Banca Móvil (288) + Errores en app (128). En Yasta, los errores son la queja #1 de detractores. Fallas en pagos QR, bloqueo de accesos y problemas de verificación.</div></div>
+          <div style="padding:12px;background:var(--surface2);border-radius:10px;border-left:3px solid var(--accent);"><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px;">3. Condiciones crediticias — 182 menciones (5.4%)</div><div style="font-size:12px;color:var(--text-muted);line-height:1.6;">Concentrado en Banca Personas (98) y Microcréditos (63). Tasas, requisitos excesivos y plazos como barreras percibidas de acceso.</div></div>
+          <div style="padding:12px;background:var(--surface2);border-radius:10px;border-left:3px solid var(--purple);"><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px;">4. Red y estado de ATMs — 252 menciones (7.5%)</div><div style="font-size:12px;color:var(--text-muted);line-height:1.6;">Fallas (111) + necesidad de expansión (141). ATM concentra 11.3% de detractores. Clientes reportan ATMs sin efectivo y fuera de servicio.</div></div>
+        </div>
+      </div>
+      <div class="chart-card" style="border-color:rgba(34,197,94,.2);">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;"><span style="font-size:18px;">🎯</span><div><div class="chart-card-title">Oportunidades de Mejora</div></div></div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="padding:12px;background:var(--surface2);border-radius:10px;border-left:3px solid var(--green);"><div style="font-size:13px;font-weight:600;color:var(--green);margin-bottom:4px;">Alta prioridad — Gestión de filas</div><div style="font-size:12px;color:var(--text-muted);line-height:1.6;">Turnos digitales, más personal en horas pico y filas diferenciadas por trámite. Impacto directo en conversión de neutros a promotores en Cajas y Plataforma.</div></div>
+          <div style="padding:12px;background:var(--surface2);border-radius:10px;border-left:3px solid var(--teal);"><div style="font-size:13px;font-weight:600;color:var(--teal);margin-bottom:4px;">Alta prioridad — Estabilidad digital</div><div style="font-size:12px;color:var(--text-muted);line-height:1.6;">Plan de mejora de app (pagos QR, contraseñas, verificación). Reducir errores en Yasta podría acercar su NPS (47.3%) al nivel de Microcréditos (68.9%).</div></div>
+          <div style="padding:12px;background:var(--surface2);border-radius:10px;border-left:3px solid var(--accent);"><div style="font-size:13px;font-weight:600;color:var(--accent-light);margin-bottom:4px;">Media prioridad — Expansión red ATM</div><div style="font-size:12px;color:var(--text-muted);line-height:1.6;">Mantenimiento preventivo y expansión en ciudades secundarias. Potosí y Tarija son las regiones más afectadas según menciones regionales.</div></div>
+          <div style="padding:12px;background:var(--surface2);border-radius:10px;border-left:3px solid var(--purple);"><div style="font-size:13px;font-weight:600;color:var(--purple);margin-bottom:4px;">Media prioridad — Contact Center</div><div style="font-size:12px;color:var(--text-muted);line-height:1.6;">CES más bajo de todos los canales (51.4%). Simplificar protocolo de verificación y reducir tiempos de espera telefónica. Clientes reportan protocolo excesivo.</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="chart-card" style="border-color:rgba(239,68,68,.2);margin-bottom:20px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;"><span style="font-size:18px;">🔴</span><div><div class="chart-card-title">Qué piensan los Detractores (NPS 0–6 · 8.2% del total)</div><div class="chart-card-subtitle">Análisis de las 275 respuestas con baja lealtad</div></div></div>
+      <div class="grid-3" style="margin-bottom:16px;">
+        <div style="padding:12px;background:var(--red-dim);border-radius:10px;text-align:center;"><div style="font-size:22px;font-weight:700;color:var(--red)">81</div><div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Mencionan filas y demoras</div></div>
+        <div style="padding:12px;background:var(--red-dim);border-radius:10px;text-align:center;"><div style="font-size:22px;font-weight:700;color:var(--red)">44</div><div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Problemas apps y banca digital</div></div>
+        <div style="padding:12px;background:var(--red-dim);border-radius:10px;text-align:center;"><div style="font-size:22px;font-weight:700;color:var(--red)">30</div><div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Calidad de atención deficiente</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div class="comment-card" style="border-color:rgba(239,68,68,.3);"><div class="cc-header"><span class="seg-badge Detractor">Detractor</span><span class="metric-pill nps" style="font-size:11px;padding:2px 8px;">NPS 1</span><span class="metric-pill purple" style="font-size:11px;padding:2px 8px;">Contact Center</span></div><div class="cc-text">"Cuando necesita soporte no encuentra soporte inmediato." — Protocolo de verificación complejo y tiempos de espera elevados erosionan la confianza.</div></div>
+        <div class="comment-card" style="border-color:rgba(239,68,68,.3);"><div class="cc-header"><span class="seg-badge Detractor">Detractor</span><span class="metric-pill nps" style="font-size:11px;padding:2px 8px;">NPS 4</span><span class="metric-pill purple" style="font-size:11px;padding:2px 8px;">Banca Móvil</span></div><div class="cc-text">"La aplicación presentó problemas, no le permitía realizar pagos con QR." — Fallas funcionales en el canal digital son la principal causa de detracción.</div></div>
+        <div class="comment-card" style="border-color:rgba(239,68,68,.3);"><div class="cc-header"><span class="seg-badge Detractor">Detractor</span><span class="metric-pill nps" style="font-size:11px;padding:2px 8px;">NPS 5</span><span class="metric-pill purple" style="font-size:11px;padding:2px 8px;">Cajas</span></div><div class="cc-text">"Algunas cajas están charlando en lugar de atender." — La actitud del personal en atención presencial es un diferenciador crítico.</div></div>
+      </div>
+    </div>
+    <div class="chart-card" style="border-color:rgba(168,85,247,.2);">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;"><span style="font-size:18px;">🏦</span><div><div class="chart-card-title">Análisis por Canal — Voz del Cliente</div><div class="chart-card-subtitle">Hallazgos y prioridad de acción por punto de contacto</div></div></div>
+      <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Canal</th><th>NPS prom.</th><th>% Detract.</th><th>Principal queja</th><th>2da queja</th><th>Prioridad</th></tr></thead><tbody>
+        <tr><td><b style="color:var(--text)">Contact Center</b></td><td><span style="font-family:'DM Mono',monospace;color:var(--yellow)">8.27</span></td><td><span style="color:var(--red);font-weight:700">11.4%</span></td><td style="font-size:12px">Filas/demoras (118)</td><td style="font-size:12px">Calidad CC (82)</td><td><span style="background:var(--red-dim);color:var(--red);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700">ALTA</span></td></tr>
+        <tr><td><b style="color:var(--text)">ATM</b></td><td><span style="font-family:'DM Mono',monospace;color:var(--yellow)">8.37</span></td><td><span style="color:var(--red);font-weight:700">11.3%</span></td><td style="font-size:12px">Fallas ATM (74)</td><td style="font-size:12px">Incrementar red (61)</td><td><span style="background:var(--red-dim);color:var(--red);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700">ALTA</span></td></tr>
+        <tr><td><b style="color:var(--text)">Plataforma</b></td><td><span style="font-family:'DM Mono',monospace;color:var(--yellow)">7.98</span></td><td><span style="color:var(--yellow);font-weight:700">9.5%</span></td><td style="font-size:12px">Filas/demoras (181)</td><td style="font-size:12px">Calidad atención (52)</td><td><span style="background:var(--yellow-dim);color:var(--yellow);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700">MEDIA</span></td></tr>
+        <tr><td><b style="color:var(--text)">Cajas</b></td><td><span style="font-family:'DM Mono',monospace;color:var(--yellow)">8.45</span></td><td><span style="color:var(--yellow);font-weight:700">8.6%</span></td><td style="font-size:12px">Filas/demoras (228)</td><td style="font-size:12px">Calidad atención (37)</td><td><span style="background:var(--yellow-dim);color:var(--yellow);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700">MEDIA</span></td></tr>
+        <tr><td><b style="color:var(--text)">Banca Personas</b></td><td><span style="font-family:'DM Mono',monospace;color:var(--green)">8.86</span></td><td><span style="color:var(--yellow);font-weight:700">7.0%</span></td><td style="font-size:12px">Condic. crédito (98)</td><td style="font-size:12px">Filas/demoras (117)</td><td><span style="background:var(--yellow-dim);color:var(--yellow);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700">MEDIA</span></td></tr>
+        <tr><td><b style="color:var(--text)">Yasta</b></td><td><span style="font-family:'DM Mono',monospace;color:var(--green)">8.53</span></td><td><span style="color:var(--green);font-weight:700">6.0%</span></td><td style="font-size:12px">Errores app (128)</td><td style="font-size:12px">Más servicios (32)</td><td><span style="background:var(--yellow-dim);color:var(--yellow);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700">MEDIA</span></td></tr>
+        <tr><td><b style="color:var(--text)">Unimovil</b></td><td><span style="font-family:'DM Mono',monospace;color:var(--green)">8.80</span></td><td><span style="color:var(--green);font-weight:700">5.7%</span></td><td style="font-size:12px">Banca Móvil (171)</td><td style="font-size:12px">Filas/demoras (43)</td><td><span style="background:var(--green-dim);color:var(--green);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700">BAJA</span></td></tr>
+        <tr><td><b style="color:var(--text)">Microcréditos</b></td><td><span style="font-family:'DM Mono',monospace;color:var(--green)">9.17</span></td><td><span style="color:var(--green);font-weight:700">5.4%</span></td><td style="font-size:12px">Filas/demoras (129)</td><td style="font-size:12px">Condic. crédito (63)</td><td><span style="background:var(--green-dim);color:var(--green);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700">BAJA</span></td></tr>
+      </tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- TAB CARGAR DATOS -->
+<section class="tab-panel" id="tab-cargar">
+  <div class="section-header"><div class="section-title">Cargar Nuevos Períodos</div><div class="section-subtitle">Incorporá datos de nuevos trimestres para actualizar los gráficos de tendencia</div></div>
+  <div class="chart-card">
+    <div class="chart-card-header"><div><div class="chart-card-title">Períodos disponibles en el tablero</div><div class="chart-card-subtitle">Los períodos base son de solo lectura · Los nuevos se pueden eliminar</div></div><div style="font-size:12px;color:var(--text-muted)" id="periodosCount"></div></div>
+    <div class="periodos-list" id="periodosList"></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-card-title" style="margin-bottom:20px;">Agregar nuevo período</div>
+    <div class="step-row"><div class="step-badge">1</div><div class="step-content"><div class="step-title">Período y escala</div><div class="periodo-selector"><label>Período:</label><select class="periodo-input" id="newPeriodoQ"><option>1Q</option><option>2Q</option><option>3Q</option><option>4Q</option></select><input type="number" class="periodo-input" id="newPeriodoY" value="2026" min="2020" max="2035" style="width:90px;"><label style="margin-left:8px;">Escala CSAT:</label><div class="escala-toggle"><button class="escala-btn" id="escalaBtn05" onclick="setEscala('0-10')">0–10 (top 8,9,10)</button><button class="escala-btn active" id="escalaBtn15" onclick="setEscala('1-5')">1–5 (top2box 4,5)</button></div></div><div class="warning-banner" id="escalaWarning" style="display:none;">⚠ Escala 0–10: satisfechos = 8,9,10 · insatisfechos = 0,1</div></div></div>
+    <hr class="divider" style="margin:4px 0 20px">
+    <div class="step-row"><div class="step-badge">2</div><div class="step-content"><div class="step-title">Cargar archivo Excel o CSV</div><div class="warning-banner">El archivo debe seguir el mismo formato que <b>EstudioVoz_Analisis_Canal_Regional_FGI.xlsx</b>: hoja <b>BASE CONSOLIDADA</b> con columnas Canal, Regional, NPS (0–10), CES (1–7), CSAT y atributos.</div><div class="upload-zone" id="uploadZone"><input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="handleFileSelect(event)"><div class="upload-icon">📂</div><div class="upload-title">Arrastrar archivo o clic para seleccionar</div><div class="upload-sub">.xlsx · .xls · .csv</div></div><div id="fileCardContainer" style="margin-top:12px;"></div></div></div>
+    <hr class="divider" style="margin:4px 0 20px">
+    <div class="step-row"><div class="step-badge">3</div><div class="step-content"><div class="step-title">Vista previa</div><div id="previewContent"><div style="font-size:13px;color:var(--text-dim);padding:20px 0;">Cargá un archivo en el paso 2 para ver la vista previa.</div></div></div></div>
+    <hr class="divider" style="margin:4px 0 20px">
+    <div class="step-row"><div class="step-badge">4</div><div class="step-content"><div class="step-title">Agregar al tablero</div><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;"><button class="action-btn primary" id="btnAgregar" onclick="agregarPeriodo()" disabled>✓ Agregar período</button><button class="action-btn secondary" onclick="resetUpload()">↺ Limpiar</button></div><div id="addResult" style="margin-top:12px;"></div></div></div>
+  </div>
+</section>
+
+</main>
+
+<script>
+const VOC = {"total": 3344, "obs_count": 181, "categorias": {"Filas largas y demoras en Tiempos de Atención": 924, "No especifica": 688, "Banca Móvil": 288, "Otros": 261, "Condiciones de los créditos (Tasas, Requisitos, plazos)": 182, "Ninguno, no tengo observaciones.": 149, "Calidad de Atención": 147, "Incrementar Agencias, ATM’s y personal": 141, "Errores en la app": 128, "Fallas en ATM": 111, "Contact Center": 86, "Falta de información, publicidad o mejora de servicios": 37, "Mayor opción de servicios": 32, "Ninguna": 24, "Compras por internet y tarjetas de Débito": 21, "Acceso a la Billetera.": 11, "Depósitos en ATMs": 4, "Billetera Móvil Yasta": 3}, "cat_canal": {"CONTACT CENTER": {"Filas largas y demoras en Tiempos de Atención": 118, "Contact Center": 82, "No especifica": 50, "Banca Móvil": 37, "Calidad de Atención": 22, "Ninguna": 17}, "UNIMOVIL": {"Banca Móvil": 171, "Filas largas y demoras en Tiempos de Atención": 43, "Falta de información, publicidad o mejora de servicios": 17, "Incrementar Agencias, ATM’s y personal": 12, "No especifica": 11, "Calidad de Atención": 9}, "CAJAS": {"Filas largas y demoras en Tiempos de Atención": 228, "No especifica": 102, "Calidad de Atención": 37, "Otros": 26, "Banca Móvil": 13, "Incrementar Agencias, ATM’s y personal": 12}, "ATM": {"Filas largas y demoras en Tiempos de Atención": 108, "Otros": 101, "Fallas en ATM": 74, "Incrementar Agencias, ATM’s y personal": 61, "No especifica": 55, "Banca Móvil": 20}, "PLATAFORMA": {"Filas largas y demoras en Tiempos de Atención": 181, "No especifica": 123, "Calidad de Atención": 52, "Otros": 30, "Banca Móvil": 20, "Incrementar Agencias, ATM’s y personal": 19}, "YASTA": {"Ninguno, no tengo observaciones.": 149, "Errores en la app": 128, "Otros": 56, "Mayor opción de servicios": 32, "Acceso a la Billetera.": 11, "No especifica": 5}, "MICROCRÉDITOS": {"No especifica": 193, "Filas largas y demoras en Tiempos de Atención": 129, "Condiciones de los créditos (Tasas, Requisitos, plazos)": 63, "Otros": 13, "Calidad de Atención": 10, "Banca Móvil": 8}, "BANCA PERSONAS": {"No especifica": 149, "Filas largas y demoras en Tiempos de Atención": 117, "Condiciones de los créditos (Tasas, Requisitos, plazos)": 98, "Banca Móvil": 19, "Incrementar Agencias, ATM’s y personal": 19, "Otros": 18}}, "cat_seg": {"Promotor": {"Filas largas y demoras en Tiempos de Atención": 491, "No especifica": 487, "Banca Móvil": 159, "Otros": 122, "Condiciones de los créditos (Tasas, Requisitos, plazos)": 96, "Ninguno, no tengo observaciones.": 93, "Incrementar Agencias, ATM’s y personal": 77, "Errores en la app": 57}, "Neutro": {"Filas largas y demoras en Tiempos de Atención": 352, "No especifica": 177, "Banca Móvil": 109, "Otros": 108, "Calidad de Atención": 69, "Condiciones de los créditos (Tasas, Requisitos, plazos)": 61, "Errores en la app": 57, "Ninguno, no tengo observaciones.": 52}, "Detractor": {"Filas largas y demoras en Tiempos de Atención": 81, "Otros": 31, "Calidad de Atención": 30, "Condiciones de los créditos (Tasas, Requisitos, plazos)": 25, "No especifica": 24, "Banca Móvil": 20, "Errores en la app": 14, "Contact Center": 13}}, "cat_regional": {"NACIONAL": {"Banca Móvil": 208, "Filas largas y demoras en Tiempos de Atención": 161, "Ninguno, no tengo observaciones.": 149, "Errores en la app": 128, "Contact Center": 83}, "TARIJA": {"No especifica": 41, "Filas largas y demoras en Tiempos de Atención": 39, "Incrementar Agencias, ATM’s y personal": 22, "Condiciones de los créditos (Tasas, Requisitos, plazos)": 17, "Fallas en ATM": 12}, "SUCRE": {"Filas largas y demoras en Tiempos de Atención": 55, "No especifica": 39, "Condiciones de los créditos (Tasas, Requisitos, plazos)": 13, "Incrementar Agencias, ATM’s y personal": 12, "Calidad de Atención": 9}, "SANTA CRUZ": {"Filas largas y demoras en Tiempos de Atención": 130, "No especifica": 125, "Otros": 58, "Condiciones de los créditos (Tasas, Requisitos, plazos)": 31, "Incrementar Agencias, ATM’s y personal": 25}, "POTOSI": {"Filas largas y demoras en Tiempos de Atención": 52, "No especifica": 45, "Condiciones de los créditos (Tasas, Requisitos, plazos)": 16, "Calidad de Atención": 11, "Incrementar Agencias, ATM’s y personal": 10}, "PANDO": {"Filas largas y demoras en Tiempos de Atención": 64, "No especifica": 32, "Calidad de Atención": 10, "Otros": 9, "Incrementar Agencias, ATM’s y personal": 7}, "ORURO": {"Filas largas y demoras en Tiempos de Atención": 63, "No especifica": 40, "Otros": 14, "Calidad de Atención": 8, "Incrementar Agencias, ATM’s y personal": 7}, "LA PAZ": {"Filas largas y demoras en Tiempos de Atención": 200, "No especifica": 122, "Otros": 57, "Condiciones de los créditos (Tasas, Requisitos, plazos)": 38, "Calidad de Atención": 35}, "COCHABAMBA": {"Filas largas y demoras en Tiempos de Atención": 122, "No especifica": 117, "Condiciones de los créditos (Tasas, Requisitos, plazos)": 38, "Fallas en ATM": 24, "Otros": 23}, "BENI": {"No especifica": 61, "Filas largas y demoras en Tiempos de Atención": 38, "Fallas en ATM": 15, "Condiciones de los créditos (Tasas, Requisitos, plazos)": 13, "Otros": 8}}, "top_abiertas": [["Tiempo de espera", 193], ["POCOS ATM´S", 25], ["ATM´S LENTOS", 24], ["DEMORA EN ATENCION EN CAJAS", 24], ["DEMORA EN ATENCION EN PLATAFORMA", 21], ["largas filas", 19], ["ATM´S SIN EFECTIVO", 17], ["Tiempo de espera en plataforma", 13], ["DEMORA EN ATENCION EN CAJAS Y PLATAFORMA", 13], ["muchos requisitos", 13], ["POCOS ATM´S EN LA CIUDAD", 12], ["LAS FILAS", 12], ["LARGAS FILAS", 10], ["TIEMPO DE ESPERA", 10], ["El tiempo de espera para atencion", 9], ["La demora en atencion", 9], ["tiempos de atención", 9], ["ATM´S FUERA DE SERVICIO", 8], ["tiempo de espera", 7], ["La filas para la atencion", 6]], "observaciones": [{"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 9, "segmento": "Promotor", "categoria": "Incrementar Agencias, ATM’s y personal", "texto": "Reapertura de una agencia en villa bolivar de D"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 9, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Mas personal para la atencion de plataforma ya que hay escritorios vacios y personal designado especifimente para el manejo de la banca por internet"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 10, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Trabajar en la mejora de la atecion mas practicos"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 10, "segmento": "Promotor", "categoria": "Billetera Móvil Yasta", "texto": "Mejora en la verificacion de las transacciones"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 9, "segmento": "Promotor", "categoria": "Banca Móvil", "texto": "Solucion en los pagos QR es muy lento"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 5, "segmento": "Detractor", "categoria": "Calidad de Atención", "texto": "Mejor capacitacion"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 8, "segmento": "Neutro", "categoria": "Banca Móvil", "texto": "Solucion de problemas con la aplicación en el cambio de contraseña y pagos QR"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 1, "segmento": "Detractor", "categoria": "Contact Center", "texto": "colocar un item de que no se atendio la llamada"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 8, "segmento": "Neutro", "categoria": "Calidad de Atención", "texto": "Mejora en la solicitud de los datos y el protocolo de preguntas, se piden muchos datos cuando deberian atender las solicitudes sin tantas preguntas"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 8, "segmento": "Neutro", "categoria": "Otros", "texto": "Las tarjetas presentan errores muy rapido"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 9, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Los clientes no cuentan con un oficial desigando para que puedan colaborarale de forma continua y personalizada"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 7, "segmento": "Neutro", "categoria": "Contact Center", "texto": "Las preguntas de protocolo son muy complicadas y le pedian el codigo de su tarjeta"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 9, "segmento": "Promotor", "categoria": "Banca Móvil", "texto": "El sistema es muy lento para el pago con QR"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 9, "segmento": "Promotor", "categoria": "Contact Center", "texto": "Que se implemente el reseteo de contraseñas por llamadas"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "monopolizan todo el sistema de pagos de sueldos y no permiten a otras perosna acceder a los servicios"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 8, "segmento": "Neutro", "categoria": "Fallas en ATM", "texto": "Los cajeros no dispensan billetes fracionados y exixte demora en la atencion de las solicitudes"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 5, "segmento": "Detractor", "categoria": "Compras por internet y tarjetas de Débito", "texto": "brindar mas informacion acerca de las tarjetas y las agencias son muy llenas, ademas que su tarjeta no esta ciendo reconocida en los cajeros"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 9, "segmento": "Promotor", "categoria": "Billetera Móvil Yasta", "texto": "El sistema se cuelga muchas veces al realizar las transacciones"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 10, "segmento": "Promotor", "categoria": "Calidad de Atención", "texto": "el operador no aclaro sus dudas"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 9, "segmento": "Promotor", "categoria": "Banca Móvil", "texto": "el sistema se sale y pide el registro del dispositivo"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 9, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "se demora en hacer las transaciones"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 8, "segmento": "Neutro", "categoria": "Calidad de Atención", "texto": "La atencion es muy burocratuica y se tiene problemas con la fima y la exigencia del personal"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 9, "segmento": "Promotor", "categoria": "Calidad de Atención", "texto": "no tiene la continuidad de poder entablar una comunicación que son persona de La Paz ya que el cliente es de Santa Cruz"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 9, "segmento": "Promotor", "categoria": "Calidad de Atención", "texto": "el personal de plataforma no se encuentra en su lugar de trabajo y le dijieron que vuelva cuando se encuentre el personal de plataforma"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 10, "segmento": "Promotor", "categoria": "Calidad de Atención", "texto": "No tiene hasta el momento una respuesta a su solicitud"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 9, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "modificacion de protococlo de preguntas"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 10, "segmento": "Promotor", "categoria": "Contact Center", "texto": "Las presguntas son muy dificiles y le preguntaron de las fechas y el modelo de su celular"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "mucha burocracia"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 3, "segmento": "Detractor", "categoria": "Calidad de Atención", "texto": "en agencia no le dan billetes fracionados y le dijieron que puede proceder como mas le guste y no le quisieron dar billetes fraccionados"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 8, "segmento": "Neutro", "categoria": "Contact Center", "texto": "a la tercera llamada recien ingresa"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 10, "segmento": "Promotor", "categoria": "Calidad de Atención", "texto": "La atencion en platafroma en la agencia montes"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 10, "segmento": "Promotor", "categoria": "No especifica", "texto": "Todos le atendieron muy bien"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 9, "segmento": "Promotor", "categoria": "Banca Móvil", "texto": "Para el desbloqeuo le ralizaron una serie de preguntas en fechas"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 8, "segmento": "Neutro", "categoria": "Calidad de Atención", "texto": "El protocolo de preguntas de seguridad piden datos que no corrresponden"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 7, "segmento": "Neutro", "categoria": "Fallas en ATM", "texto": "mejora en la banca movil y la carga de efectivo en ATM"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 1, "segmento": "Detractor", "categoria": "Banca Móvil", "texto": "desbloqueo de los accesos y el protocolo de preguntas no son buenos"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 8, "segmento": "Neutro", "categoria": "Fallas en ATM", "texto": "Depositos en ATM no se abona a la cuenta"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 2, "segmento": "Detractor", "categoria": "Contact Center", "texto": "Que cuando necesita soporto no encuentra soporte inmediato"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 9, "segmento": "Promotor", "categoria": "Banca Móvil", "texto": "implementar las notifcaciones de la banca movil para ver las transacciones"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 7, "segmento": "Neutro", "categoria": "Banca Móvil", "texto": "La aplicación es muy problematica"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 10, "segmento": "Promotor", "categoria": "Banca Móvil", "texto": "El acceso se bloquea rapidamente"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 8, "segmento": "Neutro", "categoria": "Contact Center", "texto": "que se contesten las llamadas"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "incrementar una caja especial solo para adultos mayores"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 6, "segmento": "Detractor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "mucha burocracia en la atencion en plataforma"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 9, "segmento": "Promotor", "categoria": "Falta de información, publicidad o mejora de servicios", "texto": "no les permite operar las transacciones al exterior"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 10, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "demasiada cantidad de adultos mayores invremento de personal para adultos mayores"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 7, "segmento": "Neutro", "categoria": "Contact Center", "texto": "La pregunta son muy complicas"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 9, "segmento": "Promotor", "categoria": "Banca Móvil", "texto": "La atencion por whatssap"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 4, "segmento": "Detractor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "muchos procesos para resolver problemas"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 9, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "atencion mas rapida"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 9, "segmento": "Promotor", "categoria": "Banca Móvil", "texto": "mejora en la aplicación y mejora en el protoclo de preguntas"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 4, "segmento": "Detractor", "categoria": "Banca Móvil", "texto": "la aplicación presento problemas no le permitia realizar los pagos con QR"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 8, "segmento": "Neutro", "categoria": "Compras por internet y tarjetas de Débito", "texto": "Habilitar mas plataformas para compras por internet"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 9, "segmento": "Promotor", "categoria": "Banca Móvil", "texto": "Se bloquea muy rapido"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 5, "segmento": "Detractor", "categoria": "Banca Móvil", "texto": "No logro habilitar la banca movil"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 8, "segmento": "Neutro", "categoria": "Fallas en ATM", "texto": "El cajero no rechaza las tarjetas"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 6, "segmento": "Detractor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Mejorar la atencion para los clientes"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 10, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "mrjora de la aplicación"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 9, "segmento": "Promotor", "categoria": "Banca Móvil", "texto": "en las aplicacIon de banca movil y YASTA"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 6, "segmento": "Detractor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Tomar en cuenta a las personas de la tercera edad"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 7, "segmento": "Neutro", "categoria": "Calidad de Atención", "texto": "Habiliatar con mayor preferencia la personas con niños"}, {"canal": "CONTACT CENTER", "regional": "NACIONAL", "nps": 8, "segmento": "Neutro", "categoria": "Calidad de Atención", "texto": "El perosnal de plataforma no le brinda buena informacion y solo le dio una informacion muy rapida y no lograron indicarle de manera correcta la habiliatcion de la banca movil"}, {"canal": "UNIMOVIL", "regional": "NACIONAL", "nps": 6, "segmento": "Detractor", "categoria": "Calidad de Atención", "texto": "AG SAN PEDRO LA PAZ"}, {"canal": "UNIMOVIL", "regional": "NACIONAL", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "BANCA MOVIL"}, {"canal": "UNIMOVIL", "regional": "NACIONAL", "nps": 8, "segmento": "Neutro", "categoria": "Calidad de Atención", "texto": "CLIENTE SOLICITA QUE EN PROVINCIAS LOS FUNCIONARIOS DEN UNA ATENCION CON CALIDAD SOBRE TODO EN SAN BORJA"}, {"canal": "UNIMOVIL", "regional": "NACIONAL", "nps": 10, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "AG MUTUALISTA Y AG SANTOS DUMONT"}, {"canal": "UNIMOVIL", "regional": "NACIONAL", "nps": 7, "segmento": "Neutro", "categoria": "Banca Móvil", "texto": "ATENCION CON CALIDAD EN AGENCIAS"}, {"canal": "UNIMOVIL", "regional": "NACIONAL", "nps": 8, "segmento": "Neutro", "categoria": "Otros", "texto": "TAMBIEN SOLICITA QUE EL SERVICIO DE GIROS AL EXTERIOR SE HABILITE DESDE LA APP COMO OTROS BANCOS YA QUE ES UN SERVICIO MUY NECESARIO"}, {"canal": "UNIMOVIL", "regional": "NACIONAL", "nps": 8, "segmento": "Neutro", "categoria": "Banca Móvil", "texto": "TAMBIEN EN EL YASTA NOTE RETRASO EN LAS OPERACIONES  SOBRE TODO EN EPOCAS DE CARNAVAL SE VEIA MUY LENTO AL MOMENTO DE REALIZAR LSO PAGOS QR FUE MUY MOLESTOSO"}, {"canal": "UNIMOVIL", "regional": "NACIONAL", "nps": 7, "segmento": "Neutro", "categoria": "Calidad de Atención", "texto": "TIEMPO DE ESPERA PARA ATENCION"}, {"canal": "UNIMOVIL", "regional": "NACIONAL", "nps": 10, "segmento": "Promotor", "categoria": "Calidad de Atención", "texto": "AQUÍ EN POTOSI TENEMOS UNA FALLA EN CUANTO EL TEMA DE PAGO DE CARTERA SI O SI DEBEMOS IR A UNA AGENCIA EN ESPECIFICO QUE ES LA CENTRAL EN CAMBUIO EN COCHABAMABA LO HAGO EN CUALQUIER AGENCIA POR PLATAFORMA"}, {"canal": "CAJAS", "regional": "TARIJA", "nps": 10, "segmento": "Promotor", "categoria": "Falta de información, publicidad o mejora de servicios", "texto": "Deberia haber baños para los clientes en agencias"}, {"canal": "CAJAS", "regional": "SANTA CRUZ", "nps": 10, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "La actualizacion es presencial deberia ser de manera virtual"}, {"canal": "CAJAS", "regional": "SANTA CRUZ", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "En cajas ya no dan saldos"}, {"canal": "CAJAS", "regional": "SANTA CRUZ", "nps": 7, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Que aperturen mas agencias"}, {"canal": "CAJAS", "regional": "POTOSI", "nps": 10, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Mejoren las pantallas que a veces no se escucha"}, {"canal": "CAJAS", "regional": "PANDO", "nps": 7, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Deberian considerar abrir una Agencia en Santa Rosa del Abuna (comunidad 1ero de mayo) bastante movimiento economico de oct a feb por la almendra"}, {"canal": "CAJAS", "regional": "PANDO", "nps": 7, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "La agencia de El Sena se llena y solo hay 2 cajeros"}, {"canal": "CAJAS", "regional": "LA PAZ", "nps": 10, "segmento": "Promotor", "categoria": "Otros", "texto": "Antes en cajas les daban el saldo y no necesitaba pasar a plaraforma"}, {"canal": "CAJAS", "regional": "LA PAZ", "nps": 10, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Los primeros dias de mes hay filas , seria bueno que todas las cajas atiendan"}, {"canal": "CAJAS", "regional": "LA PAZ", "nps": 5, "segmento": "Detractor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Alguna cajas estan charlando en lugar de atender"}, {"canal": "CAJAS", "regional": "LA PAZ", "nps": 9, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Debiria haber auxiliares para la atencion"}, {"canal": "CAJAS", "regional": "LA PAZ", "nps": 9, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Deberia habilitarse mas cajas para la atencion"}, {"canal": "CAJAS", "regional": "LA PAZ", "nps": 7, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "En Tupiza solo hay una oficina a principios de mes esta muy llena"}, {"canal": "CAJAS", "regional": "LA PAZ", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Los cajeros atiendan en lugar de estar charlando"}, {"canal": "CAJAS", "regional": "LA PAZ", "nps": 8, "segmento": "Neutro", "categoria": "Calidad de Atención", "texto": "Cuando retiran dinero de cajas no les dan tiempo para contar el efectivo"}, {"canal": "CAJAS", "regional": "LA PAZ", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Agencia Pampahasi"}, {"canal": "CAJAS", "regional": "LA PAZ", "nps": 9, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Habiliten mas cajas para personas que no son de la tercera edad"}, {"canal": "CAJAS", "regional": "LA PAZ", "nps": 9, "segmento": "Promotor", "categoria": "Calidad de Atención", "texto": "Agencia Satelite"}, {"canal": "CAJAS", "regional": "LA PAZ", "nps": 9, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Los cajeros automaticos demoran nucho, estan muy gastado y lentos"}, {"canal": "CAJAS", "regional": "LA PAZ", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Mala atencion en algunos casos"}, {"canal": "CAJAS", "regional": "COCHABAMBA", "nps": 10, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Ya no sale el extracto cuando hacen transacciones en cajas"}, {"canal": "CAJAS", "regional": "COCHABAMBA", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Deberia haber mas ventanillas para personas de la 3era edad y que no sean todas"}, {"canal": "CAJAS", "regional": "COCHABAMBA", "nps": 10, "segmento": "Promotor", "categoria": "Otros", "texto": "La agencias abrana partir de las 7:00 am"}, {"canal": "CAJAS", "regional": "COCHABAMBA", "nps": 10, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Deberian habilitar mas personal"}, {"canal": "CAJAS", "regional": "COCHABAMBA", "nps": 10, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "En fechas de pago diferenciar entre personas de la 3era edad y las otras personas para que no esperen tanto por la atencion"}, {"canal": "CAJAS", "regional": "COCHABAMBA", "nps": 9, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "A medio dia la esperar atencion tienen que hacer fila fuera de la agencia"}, {"canal": "CAJAS", "regional": "COCHABAMBA", "nps": 10, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Atencion del oficial de creditos"}, {"canal": "CAJAS", "regional": "COCHABAMBA", "nps": 10, "segmento": "Promotor", "categoria": "No especifica", "texto": "No le otorgaron prestamo"}, {"canal": "CAJAS", "regional": "COCHABAMBA", "nps": 7, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Calidad de atencion"}, {"canal": "CAJAS", "regional": "COCHABAMBA", "nps": 7, "segmento": "Neutro", "categoria": "Banca Móvil", "texto": "Dificualtad para habilitar la banca movil"}, {"canal": "CAJAS", "regional": "BENI", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Deberian intercalar la atencion entre cajas preferenciales y cajas normales"}, {"canal": "CAJAS", "regional": "BENI", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "En alga ciudades hay pocoa agencias (Riberalta)"}, {"canal": "PLATAFORMA", "regional": "SUCRE", "nps": 9, "segmento": "Promotor", "categoria": "No especifica", "texto": "siemprea le atyendieron  bien"}, {"canal": "PLATAFORMA", "regional": "SUCRE", "nps": 8, "segmento": "Neutro", "categoria": "Otros", "texto": "pide se pueda alargar el horario hasta las 17:00"}, {"canal": "PLATAFORMA", "regional": "SUCRE", "nps": 7, "segmento": "Neutro", "categoria": "No especifica", "texto": "por ser de la tercerra edad siempre le atendieron bien"}, {"canal": "PLATAFORMA", "regional": "SUCRE", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "y que a veces dan preferencia a mayores y eso ocasiona peor la espera"}, {"canal": "PLATAFORMA", "regional": "SUCRE", "nps": 8, "segmento": "Neutro", "categoria": "Incrementar Agencias, ATM’s y personal", "texto": "cliente se encuentra en Trinidad hay pocas agencias y cajeros y esta muy centralizado"}, {"canal": "PLATAFORMA", "regional": "SUCRE", "nps": 7, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "el personal se porta como si estuviera aburridos con el trabajo y no le explican bien"}, {"canal": "PLATAFORMA", "regional": "SUCRE", "nps": 10, "segmento": "Promotor", "categoria": "Compras por internet y tarjetas de Débito", "texto": "pidio que saquen el seguro de latarjeta y hasta el momento no lo hicieron"}, {"canal": "PLATAFORMA", "regional": "SUCRE", "nps": 7, "segmento": "Neutro", "categoria": "Calidad de Atención", "texto": "hay mucha demora"}, {"canal": "PLATAFORMA", "regional": "SUCRE", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "hay poco personal y tardan en la atencion"}, {"canal": "PLATAFORMA", "regional": "SUCRE", "nps": 4, "segmento": "Detractor", "categoria": "Calidad de Atención", "texto": "largas filas"}, {"canal": "PLATAFORMA", "regional": "SUCRE", "nps": 10, "segmento": "Promotor", "categoria": "Fallas en ATM", "texto": "son muy lentos en dispensar y generan  filas"}, {"canal": "PLATAFORMA", "regional": "SUCRE", "nps": 9, "segmento": "Promotor", "categoria": "Banca Móvil", "texto": "tuvo que ir a agencia para el desbloqueo"}, {"canal": "PLATAFORMA", "regional": "SUCRE", "nps": 10, "segmento": "Promotor", "categoria": "No especifica", "texto": "siempre le atendieron  bien"}, {"canal": "PLATAFORMA", "regional": "SUCRE", "nps": 9, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "el banco ha creado un monopolio grande donde todo esta centralizado ahí"}, {"canal": "PLATAFORMA", "regional": "SUCRE", "nps": 9, "segmento": "Promotor", "categoria": "Calidad de Atención", "texto": "la funcionaria en plataforma que le tocó era una persona mayor y no dio  solucion , le observaron mucho su firma e incluso le pidieron que vaya a SEGIP  a sacar un neuvo carnet  , asi que no volvio mas"}, {"canal": "PLATAFORMA", "regional": "SUCRE", "nps": 2, "segmento": "Detractor", "categoria": "Calidad de Atención", "texto": "solo pidio que se ponga a todo 1 muy mala la atención"}, {"canal": "PLATAFORMA", "regional": "SUCRE", "nps": 9, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "deberian poner mas personal en plataforma porque ademas todo esta centralizado en Banco Unión"}, {"canal": "PLATAFORMA", "regional": "SUCRE", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "que no se haga hacer fila afuera en el sol"}, {"canal": "PLATAFORMA", "regional": "SANTA CRUZ", "nps": 7, "segmento": "Neutro", "categoria": "Otros", "texto": "deberian hacerlo mas sistematico"}, {"canal": "PLATAFORMA", "regional": "SANTA CRUZ", "nps": 7, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "muchas veces el funcionario no sabe o tienen informacion erronea"}, {"canal": "PLATAFORMA", "regional": "SANTA CRUZ", "nps": 10, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "no hay asientos para las personas que se encuentran en espera"}, {"canal": "PLATAFORMA", "regional": "SANTA CRUZ", "nps": 9, "segmento": "Promotor", "categoria": "Banca Móvil", "texto": "No atienden de buena manera a las personas"}, {"canal": "PLATAFORMA", "regional": "SANTA CRUZ", "nps": 5, "segmento": "Detractor", "categoria": "Incrementar Agencias, ATM’s y personal", "texto": "Hay demasiadas filas en el calor en las filas y solo atiende 6 de 15 cajas"}, {"canal": "PLATAFORMA", "regional": "POTOSI", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "deberain poner mas personal para alligerar el tiempo de espera,  y tambien le derivan a otras cajas para determinados pagos de servicios"}, {"canal": "PLATAFORMA", "regional": "POTOSI", "nps": 3, "segmento": "Detractor", "categoria": "Calidad de Atención", "texto": "la mayoria del personal no saben  explicar correctamente y no tiene una metodologia para explicar"}, {"canal": "PLATAFORMA", "regional": "POTOSI", "nps": 8, "segmento": "Neutro", "categoria": "Calidad de Atención", "texto": "En agencia llallagua no hay mucha orientació dodne estan los escritorios porque hay un piso mas arriba y tambien abajo eso confunde"}, {"canal": "PLATAFORMA", "regional": "POTOSI", "nps": 7, "segmento": "Neutro", "categoria": "Incrementar Agencias, ATM’s y personal", "texto": "En Villazon falta mas sucursales"}, {"canal": "PLATAFORMA", "regional": "POTOSI", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "En  Agencia Tupiza"}, {"canal": "PLATAFORMA", "regional": "POTOSI", "nps": 8, "segmento": "Neutro", "categoria": "Calidad de Atención", "texto": "algunos asesores de creditos piden  requisitos muy dificiles de conseguir  y eso escapa de las manos"}, {"canal": "PLATAFORMA", "regional": "POTOSI", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "en vivienda social le han disminuido el tiempo del credito  a 5 años"}, {"canal": "PLATAFORMA", "regional": "PANDO", "nps": 10, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "la esperra es hasta de 2 horas y ñmuy lenta la atención"}, {"canal": "PLATAFORMA", "regional": "PANDO", "nps": 10, "segmento": "Promotor", "categoria": "Calidad de Atención", "texto": "porque tardan mucho en la atención y no llaman de acuerdo a los tickets y los pausan"}, {"canal": "PLATAFORMA", "regional": "PANDO", "nps": 5, "segmento": "Detractor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "solo para sacasr un extracto tardo como 2 horas"}, {"canal": "PLATAFORMA", "regional": "ORURO", "nps": 10, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "se espera mucho tiempo en plataforma"}, {"canal": "PLATAFORMA", "regional": "ORURO", "nps": 7, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "Espero de 45 min.  Hasta una hora"}, {"canal": "PLATAFORMA", "regional": "ORURO", "nps": 5, "segmento": "Detractor", "categoria": "Calidad de Atención", "texto": "cliente indica  que tenia que sacar un prestamo de 30000 $us y terminaron dandole  en bolivianos - espacios muy pequeños en Ag- Llallagua"}, {"canal": "PLATAFORMA", "regional": "ORURO", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "hay que hacer doble fila para cajas y para plataforma de atención al cliente"}, {"canal": "PLATAFORMA", "regional": "ORURO", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "que sea  mas accesible el servicio"}, {"canal": "PLATAFORMA", "regional": "ORURO", "nps": 9, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "mucho se dedican a la tercera edad debeia ser mas equitativo"}, {"canal": "PLATAFORMA", "regional": "ORURO", "nps": 9, "segmento": "Promotor", "categoria": "Compras por internet y tarjetas de Débito", "texto": "por mas de que tenga saldo en sucuenta las tarjetas son rechazadas"}, {"canal": "PLATAFORMA", "regional": "ORURO", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "indica que pierde mucho su tiempo haciendo fila"}, {"canal": "PLATAFORMA", "regional": "LA PAZ", "nps": 9, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "tardan mucho"}, {"canal": "PLATAFORMA", "regional": "LA PAZ", "nps": 8, "segmento": "Neutro", "categoria": "Calidad de Atención", "texto": "Agencia satelite"}, {"canal": "PLATAFORMA", "regional": "LA PAZ", "nps": 7, "segmento": "Neutro", "categoria": "Banca Móvil", "texto": "reconocimento facial"}, {"canal": "PLATAFORMA", "regional": "LA PAZ", "nps": 4, "segmento": "Detractor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "con las personas mayores"}, {"canal": "PLATAFORMA", "regional": "LA PAZ", "nps": 8, "segmento": "Neutro", "categoria": "Calidad de Atención", "texto": "deberian poner mas funcionarios para plataforma porque es demasiado el tiempo"}, {"canal": "PLATAFORMA", "regional": "LA PAZ", "nps": 9, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "agencia atocha"}, {"canal": "PLATAFORMA", "regional": "LA PAZ", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "en especial a principios de mes"}, {"canal": "PLATAFORMA", "regional": "LA PAZ", "nps": 9, "segmento": "Promotor", "categoria": "Banca Móvil", "texto": "muchas veces una vez qaue ingresa solo espera poco tiempo y se vuelve a salir esos es molestoso"}, {"canal": "PLATAFORMA", "regional": "LA PAZ", "nps": 7, "segmento": "Neutro", "categoria": "Calidad de Atención", "texto": "en su caso es policia y no teneia el certificado de sufragio y no quisieron entender porque estaba en frontera y no le colaboraron"}, {"canal": "PLATAFORMA", "regional": "LA PAZ", "nps": 10, "segmento": "Promotor", "categoria": "Calidad de Atención", "texto": "son muy estrictgas y no orientan bien"}, {"canal": "PLATAFORMA", "regional": "LA PAZ", "nps": 7, "segmento": "Neutro", "categoria": "Calidad de Atención", "texto": "personal femenino en varias agencias"}, {"canal": "PLATAFORMA", "regional": "LA PAZ", "nps": 7, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "desde que ya no hay extractos  en cajas hay que hacer filas"}, {"canal": "PLATAFORMA", "regional": "LA PAZ", "nps": 5, "segmento": "Detractor", "categoria": "Calidad de Atención", "texto": "agencia  camino a laja"}, {"canal": "PLATAFORMA", "regional": "COCHABAMBA", "nps": 9, "segmento": "Promotor", "categoria": "Compras por internet y tarjetas de Débito", "texto": "no pudo hacer uso en Brasil Estados Unidos  pese a que estaba habilitada la tarjeta , asi tambien con el unimovil plus  tuvo problemas"}, {"canal": "PLATAFORMA", "regional": "COCHABAMBA", "nps": 9, "segmento": "Promotor", "categoria": "No especifica", "texto": "siempre le colaboraron bien"}, {"canal": "PLATAFORMA", "regional": "COCHABAMBA", "nps": 7, "segmento": "Neutro", "categoria": "Banca Móvil", "texto": "el orden de las cuentas , aparecia la cuenta  en dólares y eso hasta el momento no dieron solución"}, {"canal": "PLATAFORMA", "regional": "COCHABAMBA", "nps": 6, "segmento": "Detractor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "lo que mas molesta es que habiendo el espacio para mas personal en cajas no habilitan esas cajs y solo trabajan con poco personal y nohacen nada viendo que laa agencia esta llena."}, {"canal": "PLATAFORMA", "regional": "COCHABAMBA", "nps": 7, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "deberian aumentar mas personal en plataforma , solo hay dos personas agencia tamborada"}, {"canal": "PLATAFORMA", "regional": "BENI", "nps": 2, "segmento": "Detractor", "categoria": "Calidad de Atención", "texto": "Agencia Guayaramerin mucha demora y mucha protocolización , no reciben billetes viejos . Los cajeros no funcionan constantemente deben cambiar cajeros  y mas sucursales"}, {"canal": "PLATAFORMA", "regional": "BENI", "nps": 10, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "el único tema es el tiempo para el turno"}, {"canal": "PLATAFORMA", "regional": "BENI", "nps": 8, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "mucha tardanza"}, {"canal": "PLATAFORMA", "regional": "BENI", "nps": 7, "segmento": "Neutro", "categoria": "Otros", "texto": "mayormente  cortes de 10, 20"}, {"canal": "PLATAFORMA", "regional": "BENI", "nps": 7, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "la dmeora es de 45 minutos ., hay basatante gente y solo hay dos funcionarias de plataforma"}, {"canal": "PLATAFORMA", "regional": "TARIJA", "nps": 7, "segmento": "Neutro", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "lentitud enla atención en plataforma de atención al cliente"}, {"canal": "PLATAFORMA", "regional": "TARIJA", "nps": 6, "segmento": "Detractor", "categoria": "No especifica", "texto": "siempre le atendieron bien"}, {"canal": "PLATAFORMA", "regional": "TARIJA", "nps": 5, "segmento": "Detractor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "en agencia senac una sola plataforma y llega eltiempo de 12:30 y ya no atienden y tiene que volver para las 14:00  porque se va a almorzar"}, {"canal": "PLATAFORMA", "regional": "TARIJA", "nps": 9, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "mucha gente en plataforma"}, {"canal": "PLATAFORMA", "regional": "TARIJA", "nps": 8, "segmento": "Neutro", "categoria": "Incrementar Agencias, ATM’s y personal", "texto": "pide que se qumente mas personalo en cajas"}, {"canal": "PLATAFORMA", "regional": "TARIJA", "nps": 9, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "indic que tuvo que esperar una hora para ser atendido"}, {"canal": "MICROCRÉDITOS", "regional": "SUCRE", "nps": 8, "segmento": "Neutro", "categoria": "Otros", "texto": "pago de seguros"}, {"canal": "MICROCRÉDITOS", "regional": "ORURO", "nps": 10, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "cliente refirio que faltan cajeros en challapata"}, {"canal": "MICROCRÉDITOS", "regional": "ORURO", "nps": 10, "segmento": "Promotor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "cliente menciona que deberian aperturar mas oficinas"}, {"canal": "MICROCRÉDITOS", "regional": "LA PAZ", "nps": 9, "segmento": "Promotor", "categoria": "Otros", "texto": "según cliente se inplementaron asubntos relacionados con notaria de fe publica que demoraron mas su credito"}, {"canal": "MICROCRÉDITOS", "regional": "LA PAZ", "nps": 5, "segmento": "Detractor", "categoria": "Otros", "texto": "cliente señala que le cambiaron de asesor lo cual le provoco bastante perjuicio"}, {"canal": "MICROCRÉDITOS", "regional": "COCHABAMBA", "nps": 4, "segmento": "Detractor", "categoria": "Filas largas y demoras en Tiempos de Atención", "texto": "INCIE MI TRAMITE EN EL MES DE NOVIEMBRE 2025 Y FUE DESEMBOLSADO EN MARZO 2026"}, {"canal": "MICROCRÉDITOS", "regional": "COCHABAMBA", "nps": 9, "segmento": "Promotor", "categoria": "Condiciones de los créditos (Tasas, Requisitos, plazos)", "texto": "tenia un credito anterior al 20% y este ultima solicitud se incremento al 25% incluso acogiendome al credito mujer"}, {"canal": "MICROCRÉDITOS", "regional": "COCHABAMBA", "nps": 8, "segmento": "Neutro", "categoria": "Condiciones de los créditos (Tasas, Requisitos, plazos)", "texto": "las verificaciones me causaron contratiempos de caracterlaboral"}]};
+
+// ── DATA ──────────────────────────────────────────────────────────────────
+const DATA = {
+  tendencia: {
+    quarters: ['1Q 2025','2Q 2025','3Q 2025','4Q 2025','1Q 2026'],
+    nps:  [0.42674,0.45870,0.46609,0.45740,0.48266],
+    ces:  [null,null,null,null,0.71172],
+    csat: [0.80077,0.80511,0.82064,0.80828,0.88547],
+    bench:[0.68,0.68,0.68,0.68,0.68],
+    atributos: {
+      tangibles: [0.79067,0.79715,0.81279,0.82186,0.88218],
+      fiabilidad:[0.83339,0.83459,0.84035,0.83796,0.87261],
+      respuesta: [0.74342,0.74031,0.75457,0.76146,0.75987],
+      seguridad: [0.87720,0.86192,0.88689,0.87790,0.89683],
+      empatia:   [0.87718,0.87549,0.87156,0.88506,0.89474],
+    }
+  },
+  canales: [
+    {id:'atm',name:'ATM',nps:0.40909,ces:0.80952,csat:0.82540,dsat:0.02268,atributos:['Estado y fácil encontrar','Efectivo solicitado','Tx de manera oportuna','Sentirse seguro','Orientación y consultas'],csatAtr:[0.67120,0.81179,0.76190,0.83220,0.87528],dsatAtr:[0.03401,0.00454,0.03401,0.01587,0.01134]},
+    {id:'banca',name:'Banca Personas',nps:0.60998,ces:0.83900,csat:0.92063,dsat:0.00454,atributos:['Escritorio ordenado','Info explicada y cumplida','T° evaluación y aprobación','Confianza y conocimiento','Atención personalizada'],csatAtr:[0.92063,0.95238,0.94331,0.90476,0.96145],dsatAtr:[0.00227,0.00227,0.01134,0.00227,0.00000]},
+    {id:'cajas',name:'Cajas',nps:0.41686,ces:0.71591,csat:0.87500,dsat:0.01136,atributos:['Adecuada para atención','De acuerdo a solicitado','Tx ágiles y oportunas','QR como seguridad','Cordial y respetuosa'],csatAtr:[0.89545,0.90909,0.83182,0.83636,0.90682],dsatAtr:[0.01364,0.01136,0.01818,0.10227,0.01591]},
+    {id:'cc',name:'Contact Center',nps:0.40519,ces:0.51429,csat:0.78182,dsat:0.02078,atributos:['Comunicación clara','Resolución correcta','T° espera atención','Conocimiento e info clara','Interés por ayudar'],csatAtr:[0.90390,0.78442,0.47792,0.84156,0.85195],dsatAtr:[0.01558,0.03896,0.10649,0.03896,0.04156]},
+    {id:'micro',name:'Microcréditos',nps:0.68941,ces:0.59294,csat:0.96235,dsat:0.00706,atributos:['Persona con credencial','Cumple condiciones acordadas','T° para otorgar crédito','Confianza y conocimiento','Atención personalizada'],csatAtr:[0.98353,0.94588,0.77882,0.96471,0.97647],dsatAtr:[0.00000,0.00471,0.01412,0.00000,0.00235]},
+    {id:'plat',name:'Plataforma',nps:0.28636,ces:0.59864,csat:0.86395,dsat:0.01134,atributos:['Espacio físico cómodo','Necesidad atendida correctamente','T° de atención adecuado','Confianza y conocimiento','Atención personalizada'],csatAtr:[0.89116,0.85941,0.57143,0.87075,0.88209],dsatAtr:[0.01134,0.02721,0.08390,0.01587,0.00907]},
+    {id:'uni',name:'Unimovil',nps:0.58290,ces:0.76943,csat:0.93264,dsat:0.00259,atributos:['Ingreso sencillo','Tx correctas y sin fallas','Tx rápidas','Seguro de transaccionar','Sencillo desde la 1ra vez'],csatAtr:[0.81606,0.92228,0.86528,0.94041,0.74611],dsatAtr:[0.01554,0.01295,0.00777,0.00777,0.01554]},
+    {id:'yasta',name:'Yasta',nps:0.47273,ces:0.84935,csat:0.92208,dsat:0.00260,atributos:['Ingreso sencillo','Sin errores ni demoras','Uso en cualquier momento','Seguro de transaccionar','Ofertas y adaptación'],csatAtr:[0.95065,0.79221,0.88052,0.93247,0.92468],dsatAtr:[0.00779,0.02078,0.01299,0.00779,0.01818]},
+  ],
+  regiones: [
+    {name:'Nacional',nps:0.48702,ces:0.71107,csat:0.87889,dsat:0.00865,atr:[0.89014,0.83304,0.74135,0.90484,0.84083]},
+    {name:'La Paz',nps:0.39489,ces:0.68235,csat:0.86471,dsat:0.01176,atr:[0.83137,0.85294,0.73922,0.84118,0.90196]},
+    {name:'Santa Cruz',nps:0.58907,ces:0.75118,csat:0.93128,dsat:0.01422,atr:[0.91469,0.91943,0.82464,0.92891,0.94313]},
+    {name:'Cochabamba',nps:0.43514,ces:0.71892,csat:0.91622,dsat:0.00541,atr:[0.91892,0.92432,0.77027,0.90270,0.93514]},
+    {name:'Potosí',nps:0.49669,ces:0.68212,csat:0.84106,dsat:0.02649,atr:[0.84106,0.87417,0.77483,0.92053,0.93377]},
+    {name:'Tarija',nps:0.46667,ces:0.62667,csat:0.82667,dsat:0.01333,atr:[0.82667,0.83333,0.68000,0.86667,0.91333]},
+    {name:'Sucre',nps:0.41333,ces:0.69333,csat:0.88000,dsat:0.02000,atr:[0.88667,0.89333,0.73333,0.87333,0.90667]},
+    {name:'Oruro',nps:0.54667,ces:0.74667,csat:0.90667,dsat:0.00667,atr:[0.89333,0.90667,0.79333,0.87333,0.93333]},
+    {name:'Beni',nps:0.55705,ces:0.75333,csat:0.90000,dsat:0.00667,atr:[0.92667,0.92667,0.79333,0.94667,0.94000]},
+    {name:'Pando',nps:0.51111,ces:0.74815,csat:0.87407,dsat:0.00000,atr:[0.84444,0.91852,0.79259,0.92593,0.89630]},
+  ],
+  regrCanales:{
+    names:['ATM','Banca Personas','Cajas','Contact Center','Microcréditos','Plataforma','Unimovil','Yasta'],
+    r2:[0.2312,0.2389,0.4388,0.3471,0.3358,0.4691,0.2605,0.2989],
+    coefs:[[0.2389,0.0675,0.1387,0.0633,0.1161],[0.1240,0.1646,0.1206,0.2095,0.2278],[0.3895,0.1458,0.1450,0.0586,0.1241],[0.1666,0.1487,0.1859,0.1207,0.0849],[0.1479,0.2641,0.0335,0.2395,0.1089],[0.1889,0.1205,0.0606,0.3013,0.1553],[0.0293,0.1605,0.1466,0.1357,0.0982],[0.0738,0.2033,0.0831,0.1476,0.1373]]
+  },
+  regrRegiones:{
+    names:['Nacional','La Paz','Santa Cruz','Cochabamba','Potosí','Tarija','Sucre','Oruro','Beni','Pando'],
+    r2:[0.3401,0.3403,0.3517,0.2464,0.5383,0.3415,0.5005,0.3574,0.4120,0.3786],
+    coefs:[[0.0700,0.1698,0.1848,0.1395,0.0864],[0.2587,0.1123,0.0549,0.1041,0.1857],[0.0849,0.1767,0.0589,0.1899,0.2680],[0.2215,0.1713,0.1342,0.0397,0.0950],[0.1151,0.4999,0.0400,0.0993,0.3041],[0.3470,0.0000,0.1484,0.0374,0.2484],[0.3036,0.0717,0.1854,0.2721,0.0361],[0.1479,0.2639,0.0546,0.2535,0.0422],[0.5171,0.0835,0.1255,0.0000,0.2362],[0.3231,0.0377,0.1323,0.1773,0.0728]]
+  },
+  periodosExtra: []
+};
+
+// ── UTILS ──────────────────────────────────────────────────────────────────
+const pct = v => (v*100).toFixed(1)+'%';
+const npsColor = v => v>=0.5?'var(--green)':v>=0.35?'var(--yellow)':'var(--red)';
+const colorByValue = (v,t=[0.7,0.85]) => v>=t[1]?'var(--green)':v>=t[0]?'var(--yellow)':'var(--red)';
+Chart.defaults.color='#8899b4';
+Chart.defaults.font.family="'DM Sans',sans-serif";
+Chart.defaults.font.size=12;
+const gridColor='rgba(36,48,71,.6)';
+const tooltipStyle={backgroundColor:'#1a2235',borderColor:'#243047',borderWidth:1,titleColor:'#e8edf5',bodyColor:'#8899b4',padding:12,cornerRadius:8};
+
+// ── TAB SWITCHING ──────────────────────────────────────────────────────────
+const TAB_IDS = ['resumen','tendencia','canales','regiones','atributos','voc','cargar'];
+function switchTab(id) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  const idx = TAB_IDS.indexOf(id);
+  if(idx>=0) document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+  const panel = document.getElementById('tab-'+id);
+  if(panel) panel.classList.add('active');
+  if(id==='cargar') initCargar();
+  if(id==='voc') initVoC();
+}
+
+// ── INIT ───────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded',()=>{
+  initResumen(); initTendencia(); initCanales(); initRegiones(); initAtributos();
+});
+
+// ── RESUMEN ────────────────────────────────────────────────────────────────
+function initResumen(){
+  new Chart(document.getElementById('chartNpsDonut'),{type:'doughnut',data:{labels:['Promotores','Neutros','Detractores'],datasets:[{data:[56.4,35.4,8.2],backgroundColor:['#22c55e','#f59e0b','#ef4444'],borderWidth:0,hoverOffset:8}]},options:{responsive:true,maintainAspectRatio:false,cutout:'72%',plugins:{legend:{display:false},tooltip:tooltipStyle}}});
+  new Chart(document.getElementById('chartAtributosRadar'),{type:'radar',data:{labels:['Elem. Tangibles','Fiabilidad','Cap. Respuesta','Seguridad','Empatía'],datasets:[{label:'1Q 2026',data:[88.2,87.3,76.0,89.7,89.5],backgroundColor:'rgba(59,124,244,.15)',borderColor:'#3b7cf4',pointBackgroundColor:'#3b7cf4',pointRadius:4,borderWidth:2},{label:'1Q 2025',data:[79.1,83.3,74.3,87.7,87.7],backgroundColor:'rgba(168,85,247,.08)',borderColor:'rgba(168,85,247,.5)',pointBackgroundColor:'#a855f7',pointRadius:3,borderWidth:1.5,borderDash:[4,3]}]},options:{responsive:true,maintainAspectRatio:false,scales:{r:{min:60,max:100,grid:{color:gridColor},pointLabels:{color:'#8899b4',font:{size:11}},ticks:{display:false},angleLines:{color:gridColor}}},plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:10,padding:12}},tooltip:tooltipStyle}}});
+  const tbody=document.getElementById('tableCanalResumen');
+  [...DATA.canales].sort((a,b)=>b.csat-a.csat).forEach((c,i)=>{
+    const tr=document.createElement('tr');
+    const rc=i===0?'var(--green)':i===DATA.canales.length-1?'var(--red)':'var(--text-muted)';
+    tr.innerHTML=`<td><b style="color:var(--text)">${c.name}</b></td><td><span class="metric-pill nps">${pct(c.nps)}</span></td><td><span class="metric-pill ces">${pct(c.ces)}</span></td><td><span class="metric-pill csat">${pct(c.csat)}</span></td><td><span class="metric-pill dsat">${pct(c.dsat)}</span></td><td><span style="color:${rc};font-weight:700;">#${i+1}</span></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ── TENDENCIA ──────────────────────────────────────────────────────────────
+let tendCharts={};
+function initTendencia(){
+  Object.values(tendCharts).forEach(c=>{try{c.destroy();}catch(e){}});
+  tendCharts={};
+  const Q=DATA.tendencia; const labels=Q.quarters;
+  tendCharts.nps=new Chart(document.getElementById('chartTendenciaNPS'),{type:'line',data:{labels,datasets:[{label:'NPS FGI',data:Q.nps.map(v=>+(v*100).toFixed(2)),borderColor:'#3b7cf4',backgroundColor:'rgba(59,124,244,.1)',fill:true,tension:0.4,pointRadius:5,borderWidth:2.5},{label:'Benchmark 68%',data:Q.bench.map(v=>+(v*100)),borderColor:'rgba(239,68,68,.5)',borderDash:[6,4],tension:0,pointRadius:0,borderWidth:1.5,fill:false}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:{grid:{color:gridColor},border:{display:false}},y:{min:35,max:75,grid:{color:gridColor},border:{display:false},ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:10,padding:12}},tooltip:{...tooltipStyle,callbacks:{label:c=>c.dataset.label+': '+c.raw+'%'}}}}});
+  tendCharts.csat=new Chart(document.getElementById('chartTendenciaCSAT'),{type:'line',data:{labels,datasets:[{label:'CSAT 2025 (escala 0-10)',data:[80.1,80.5,82.1,80.8,null],borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.08)',fill:true,tension:0.4,pointRadius:5,borderWidth:2.5},{label:'CSAT 1Q 2026 (escala 1-5)',data:[null,null,null,null,88.5],borderColor:'#22c55e',fill:false,tension:0,pointRadius:7,borderWidth:2.5,pointStyle:'rectRot'}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:{grid:{color:gridColor},border:{display:false}},y:{min:70,max:95,grid:{color:gridColor},border:{display:false},ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:10,font:{size:11}}},tooltip:{...tooltipStyle,callbacks:{label:c=>c.dataset.label+': '+c.raw+'%'}}}}});
+  const atrColors=['#3b7cf4','#22c55e','#f59e0b','#a855f7','#14b8a6'];
+  const atrLabels=['Elem. Tangibles','Fiabilidad','Cap. Respuesta','Seguridad','Empatía'];
+  const atrKeys=['tangibles','fiabilidad','respuesta','seguridad','empatia'];
+  const ds2025=atrKeys.map((k,i)=>({label:atrLabels[i]+' (2025)',data:[...Q.atributos[k].slice(0,4).map(v=>+(v*100).toFixed(2)),null],borderColor:atrColors[i],tension:0.4,pointRadius:3,borderWidth:2,fill:false}));
+  const ds2026=atrKeys.map((k,i)=>({label:atrLabels[i]+' (2026)',data:[null,null,null,null,+(Q.atributos[k][4]*100).toFixed(2)],borderColor:atrColors[i],pointRadius:7,borderWidth:2,fill:false,showLine:false,pointStyle:'rectRot'}));
+  tendCharts.atr=new Chart(document.getElementById('chartTendenciaAtributos'),{type:'line',data:{labels,datasets:[...ds2025,...ds2026]},options:{responsive:true,maintainAspectRatio:false,scales:{x:{grid:{color:gridColor},border:{display:false}},y:{min:60,max:100,grid:{color:gridColor},border:{display:false},ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:false},tooltip:tooltipStyle}}});
+  const metrics=[{label:'NPS',key:'nps',fmt:v=>pct(v)},{label:'CSAT ⚠',key:'csat',note:true,fmt:v=>pct(v)},{label:'Elem. Tangibles ⚠',key:'tangibles',par:'atributos',note:true,fmt:v=>pct(v)},{label:'Fiabilidad ⚠',key:'fiabilidad',par:'atributos',note:true,fmt:v=>pct(v)},{label:'Cap. Respuesta ⚠',key:'respuesta',par:'atributos',note:true,fmt:v=>pct(v)},{label:'Seguridad ⚠',key:'seguridad',par:'atributos',note:true,fmt:v=>pct(v)},{label:'Empatía ⚠',key:'empatia',par:'atributos',note:true,fmt:v=>pct(v)}];
+  const tbody=document.getElementById('tableTendencia');
+  metrics.forEach(m=>{
+    const vals=m.par?Q[m.par][m.key]:Q[m.key];
+    const delta=(vals[4]-vals[0])*100;
+    const tr=document.createElement('tr');
+    const dc=delta>=0?'var(--green)':'var(--red)';
+    tr.innerHTML=`<td><b style="color:var(--text-muted)">${m.label.replace(' ⚠','')}</b>${m.note?'<span style="font-size:10px;color:#f59e0b;margin-left:4px">⚠</span>':''}</td>${vals.slice(0,4).map(v=>`<td style="font-family:'DM Mono',monospace;${m.note?'color:var(--yellow)':''}">${v?m.fmt(v):'—'}</td>`).join('')}<td style="font-family:'DM Mono',monospace;font-weight:700;${m.note?'color:var(--green)':'color:var(--accent-light)'}">${m.fmt(vals[4])}</td><td><b style="color:${dc}">${(delta>=0?'+':'')+delta.toFixed(1)}pp</b></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ── CANALES ────────────────────────────────────────────────────────────────
+function initCanales(){
+  const sel=document.getElementById('canalSelector');
+  DATA.canales.forEach((c,i)=>{
+    const btn=document.createElement('button');
+    btn.className='canal-btn'+(i===0?' active':'');
+    btn.textContent=c.name;
+    btn.onclick=()=>selectCanal(i);
+    sel.appendChild(btn);
+  });
+  const labels=DATA.canales.map(c=>c.name);
+  new Chart(document.getElementById('chartCanalNPS'),{type:'bar',data:{labels,datasets:[{data:DATA.canales.map(c=>+(c.nps*100).toFixed(1)),backgroundColor:DATA.canales.map(c=>c.nps>=0.5?'rgba(34,197,94,.7)':c.nps>=0.35?'rgba(245,158,11,.7)':'rgba(239,68,68,.7)'),borderRadius:6,borderWidth:0}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,scales:{x:{grid:{color:gridColor},border:{display:false},ticks:{callback:v=>v+'%'}},y:{grid:{display:false},border:{display:false}}},plugins:{legend:{display:false},tooltip:{...tooltipStyle,callbacks:{label:c=>'NPS: '+c.raw+'%'}}}}});
+  new Chart(document.getElementById('chartCanalCSAT'),{type:'bar',data:{labels,datasets:[{label:'CSAT',data:DATA.canales.map(c=>+(c.csat*100).toFixed(1)),backgroundColor:DATA.canales.map(c=>c.csat>=0.85?'rgba(34,197,94,.65)':'rgba(245,158,11,.65)'),borderRadius:5,borderWidth:0,yAxisID:'y',order:2},{label:'Bench CSAT 85%',data:DATA.canales.map(()=>85),type:'line',borderColor:'rgba(34,197,94,.9)',borderDash:[6,4],borderWidth:2,pointRadius:0,fill:false,yAxisID:'y',order:1},{label:'DSAT',data:DATA.canales.map(c=>+(c.dsat*100).toFixed(2)),backgroundColor:DATA.canales.map(c=>c.dsat<=0.05?'rgba(239,68,68,.75)':'rgba(239,68,68,.95)'),borderRadius:5,borderWidth:0,yAxisID:'y2',order:2,type:'bar'},{label:'Bench DSAT 5%',data:DATA.canales.map(()=>5),type:'line',borderColor:'rgba(239,68,68,.9)',borderDash:[6,4],borderWidth:2,pointRadius:0,fill:false,yAxisID:'y2',order:1}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:{grid:{display:false},border:{display:false}},y:{position:'left',min:60,max:100,grid:{color:gridColor},border:{display:false},title:{display:true,text:'CSAT %',color:'#22c55e',font:{size:11}},ticks:{callback:v=>v+'%',color:'#22c55e'}},y2:{position:'right',min:0,max:15,grid:{display:false},border:{display:false},title:{display:true,text:'DSAT %',color:'#ef4444',font:{size:11}},ticks:{callback:v=>v+'%',color:'#ef4444'}}},plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:10,font:{size:11},filter:item=>item.text!=='Bench CSAT 85%'&&item.text!=='Bench DSAT 5%'}},tooltip:{...tooltipStyle,callbacks:{label:ctx=>ctx.dataset.label.startsWith('Bench')?ctx.dataset.label:ctx.dataset.label+': '+ctx.raw+'%'}}}}});
+  new Chart(document.getElementById('chartCanalCES'),{type:'bar',data:{labels,datasets:[{data:DATA.canales.map(c=>+(c.ces*100).toFixed(1)),backgroundColor:DATA.canales.map(c=>c.ces>=0.7?'rgba(20,184,166,.7)':c.ces>=0.55?'rgba(245,158,11,.7)':'rgba(239,68,68,.7)'),borderRadius:5,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:{grid:{display:false},border:{display:false}},y:{min:0,max:100,grid:{color:gridColor},border:{display:false},ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:false},tooltip:{...tooltipStyle,callbacks:{label:c=>'CES: '+c.raw+'%'}}}}});
+  renderCanalDetail(0);
+}
+function selectCanal(i){
+  document.querySelectorAll('#canalSelector .canal-btn').forEach((b,j)=>b.classList.toggle('active',i===j));
+  renderCanalDetail(i);
+}
+function renderCanalDetail(i){
+  const c=DATA.canales[i];
+  document.getElementById('kpiCanal').innerHTML=`<div class="kpi-card blue"><div class="kpi-label">NPS — ${c.name}</div><div class="kpi-value" style="font-size:36px;color:${npsColor(c.nps)}">${pct(c.nps)}</div><div class="kpi-meta">Net Promoter Score</div></div><div class="kpi-card teal"><div class="kpi-label">CES — Esfuerzo</div><div class="kpi-value" style="font-size:36px;">${pct(c.ces)}</div><div class="kpi-meta">Facilidad del proceso</div></div><div class="kpi-card green"><div class="kpi-label">CSAT — Satisfacción</div><div class="kpi-value" style="font-size:36px;">${pct(c.csat)}</div><div class="kpi-meta">Top2Box (4 y 5)</div></div><div class="kpi-card red"><div class="kpi-label">DSAT — Insatisfacción</div><div class="kpi-value" style="font-size:36px;">${pct(c.dsat)}</div><div class="kpi-meta">Bottom Box (1)</div></div>`;
+  document.getElementById('canalAtributosTitle').textContent='Atributos — '+c.name;
+  document.getElementById('canalAtributosContent').innerHTML=c.atributos.map((a,j)=>`<div style="margin-bottom:16px;"><div style="font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px;">${a}</div><div style="display:flex;gap:8px;align-items:center;"><div style="flex:1;"><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span style="color:var(--green)">CSAT</span><span style="color:var(--green);font-family:'DM Mono',monospace">${pct(c.csatAtr[j])}</span></div><div class="bar-gauge-track"><div class="bar-gauge-fill" style="width:${(c.csatAtr[j]*100).toFixed(0)}%;background:var(--green)"></div></div></div><div style="width:80px;"><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span style="color:var(--red)">DSAT</span><span style="color:var(--red);font-family:'DM Mono',monospace">${pct(c.dsatAtr[j])}</span></div><div class="bar-gauge-track"><div class="bar-gauge-fill" style="width:${Math.min(c.dsatAtr[j]*500,100).toFixed(0)}%;background:var(--red)"></div></div></div></div></div>`).join('');
+}
+
+// ── REGIONES ───────────────────────────────────────────────────────────────
+function initRegiones(){
+  const grid=document.getElementById('regionGrid');
+  DATA.regiones.forEach(r=>{
+    const cell=document.createElement('div');
+    cell.className='region-cell';
+    cell.innerHTML=`<div class="region-name">${r.name}</div><div class="region-nps" style="color:${npsColor(r.nps)}">${pct(r.nps)}</div><div class="region-sub">NPS</div><div style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:4px;"><div style="text-align:center;"><div style="font-size:11px;color:var(--green);font-weight:600">${pct(r.csat)}</div><div style="font-size:9px;color:var(--text-dim)">CSAT</div></div><div style="text-align:center;"><div style="font-size:11px;color:var(--teal);font-weight:600">${pct(r.ces)}</div><div style="font-size:9px;color:var(--text-dim)">CES</div></div></div>`;
+    grid.appendChild(cell);
+  });
+  const regLabels=DATA.regiones.map(r=>r.name);
+  new Chart(document.getElementById('chartRegionNPS'),{type:'bar',data:{labels:regLabels,datasets:[{label:'NPS',data:DATA.regiones.map(r=>+(r.nps*100).toFixed(1)),backgroundColor:DATA.regiones.map(r=>r.nps>=0.5?'rgba(34,197,94,.7)':r.nps>=0.35?'rgba(245,158,11,.7)':'rgba(239,68,68,.7)'),borderRadius:5,borderWidth:0,order:2},{label:'Benchmark 68%',data:DATA.regiones.map(()=>68),type:'line',borderColor:'rgba(239,68,68,.85)',borderDash:[6,4],borderWidth:2,pointRadius:0,fill:false,order:1}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,scales:{x:{grid:{color:gridColor},border:{display:false},ticks:{callback:v=>v+'%'},min:0,max:80},y:{grid:{display:false},border:{display:false}}},plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:10,font:{size:11}}},tooltip:{...tooltipStyle,callbacks:{label:ctx=>ctx.dataset.label+': '+ctx.raw+'%'}}}}});
+  new Chart(document.getElementById('chartRegionCSAT'),{type:'bar',data:{labels:regLabels,datasets:[{label:'CSAT',data:DATA.regiones.map(r=>+(r.csat*100).toFixed(1)),backgroundColor:DATA.regiones.map(r=>r.csat>=0.85?'rgba(34,197,94,.55)':'rgba(245,158,11,.55)'),borderRadius:4,borderWidth:0,yAxisID:'y',order:3},{label:'Bench CSAT 85%',data:DATA.regiones.map(()=>85),type:'line',borderColor:'rgba(34,197,94,.8)',borderDash:[6,4],borderWidth:2,pointRadius:0,fill:false,yAxisID:'y',order:2},{label:'DSAT (eje der.)',data:DATA.regiones.map(r=>+(r.dsat*100).toFixed(2)),type:'line',tension:0,pointRadius:8,pointHoverRadius:10,pointBackgroundColor:'#ef4444',pointBorderColor:'#0a0e17',pointBorderWidth:2,borderColor:'transparent',borderWidth:0,fill:false,showLine:false,yAxisID:'y2',order:1},{label:'Bench DSAT 5%',data:DATA.regiones.map(()=>5),type:'line',borderColor:'rgba(239,68,68,.7)',borderDash:[6,4],borderWidth:2,pointRadius:0,fill:false,yAxisID:'y2',order:2}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:{grid:{display:false},border:{display:false}},y:{position:'left',min:75,max:100,grid:{color:gridColor},border:{display:false},title:{display:true,text:'CSAT %',color:'#22c55e',font:{size:11}},ticks:{callback:v=>v+'%',color:'#22c55e'}},y2:{position:'right',min:0,max:8,grid:{display:false},border:{display:false},title:{display:true,text:'DSAT %',color:'#ef4444',font:{size:11}},ticks:{callback:v=>v+'%',color:'#ef4444'}}},plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:10,font:{size:11},filter:item=>!item.text.startsWith('Bench')}},tooltip:{...tooltipStyle,callbacks:{label:ctx=>ctx.dataset.label.startsWith('Bench')?ctx.dataset.label:ctx.dataset.label+': '+ctx.raw+'%'}}}}});
+  const atrLabels=['Elem. Tangibles','Fiabilidad','Cap. Respuesta','Seguridad','Empatía'];
+  const colors=['#3b7cf4','#22c55e','#f59e0b','#a855f7','#14b8a6','#f97316','#ec4899','#84cc16','#06b6d4','#fbbf24'];
+  new Chart(document.getElementById('chartRegionAtributos'),{type:'radar',data:{labels:atrLabels,datasets:DATA.regiones.map((r,i)=>({label:r.name,data:r.atr.map(v=>+(v*100).toFixed(1)),borderColor:colors[i],backgroundColor:'transparent',pointBackgroundColor:colors[i],pointRadius:3,borderWidth:1.5}))},options:{responsive:true,maintainAspectRatio:false,scales:{r:{min:65,max:100,grid:{color:gridColor},pointLabels:{color:'#8899b4',font:{size:11}},ticks:{display:false},angleLines:{color:gridColor}}},plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:10,padding:8,font:{size:10}}},tooltip:tooltipStyle}}});
+  const tbody=document.getElementById('tableRegiones');
+  DATA.regiones.forEach(r=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><b style="color:var(--text)">${r.name}</b></td><td><span class="metric-pill nps" style="color:${npsColor(r.nps)}">${pct(r.nps)}</span></td><td><span class="metric-pill ces">${pct(r.ces)}</span></td><td><span class="metric-pill csat">${pct(r.csat)}</span></td><td><span class="metric-pill dsat">${pct(r.dsat)}</span></td>${r.atr.map(v=>`<td style="font-size:12px;font-family:'DM Mono',monospace;color:${colorByValue(v)}">${pct(v)}</td>`).join('')}`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ── ATRIBUTOS ──────────────────────────────────────────────────────────────
+function initAtributos(){
+  const r2C=document.getElementById('r2CanalBars');
+  DATA.regrCanales.names.forEach((name,i)=>{const v=DATA.regrCanales.r2[i];const col=v>=0.4?'var(--green)':v>=0.25?'var(--yellow)':'var(--red)';r2C.innerHTML+=`<div class="bar-gauge-wrap"><div class="bar-gauge-label"><span>${name}</span><span style="color:${col}">${(v*100).toFixed(1)}%</span></div><div class="bar-gauge-track"><div class="bar-gauge-fill" style="width:${(v*100).toFixed(0)}%;background:linear-gradient(90deg,var(--purple),var(--accent))"></div></div></div>`;});
+  const r2R=document.getElementById('r2RegionBars');
+  DATA.regrRegiones.names.forEach((name,i)=>{const v=DATA.regrRegiones.r2[i];const col=v>=0.45?'var(--green)':v>=0.3?'var(--yellow)':'var(--red)';r2R.innerHTML+=`<div class="bar-gauge-wrap"><div class="bar-gauge-label"><span>${name}</span><span style="color:${col}">${(v*100).toFixed(1)}%</span></div><div class="bar-gauge-track"><div class="bar-gauge-fill" style="width:${(v*100).toFixed(0)}%;background:linear-gradient(90deg,var(--purple),var(--teal))"></div></div></div>`;});
+  const atrLabels=['Elem. Tangibles','Fiabilidad','Cap. Respuesta','Seguridad','Empatía'];
+  const cColors=['#3b7cf4','#22c55e','#f59e0b','#a855f7','#14b8a6','#f97316','#ec4899','#84cc16'];
+  new Chart(document.getElementById('chartCoefCanal'),{type:'bar',data:{labels:atrLabels,datasets:DATA.regrCanales.names.map((name,i)=>({label:name,data:DATA.regrCanales.coefs[i],backgroundColor:cColors[i%cColors.length]+'bb',borderColor:cColors[i%cColors.length],borderWidth:1,borderRadius:3}))},options:{responsive:true,maintainAspectRatio:false,scales:{x:{grid:{display:false},border:{display:false}},y:{grid:{color:gridColor},border:{display:false},min:0}},plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:8,padding:8,font:{size:10}}},tooltip:{...tooltipStyle,callbacks:{label:c=>c.dataset.label+': '+c.raw.toFixed(3)}}}}});
+  const table=document.getElementById('heatmapTable');
+  let html='<thead><tr><th>Canal</th>'+atrLabels.map(a=>`<th>${a}</th>`).join('')+'<th>R²</th></tr></thead><tbody>';
+  DATA.regrCanales.names.forEach((name,i)=>{
+    html+=`<tr><td><b style="color:var(--text)">${name}</b></td>`;
+    DATA.regrCanales.coefs[i].forEach(v=>{const intensity=Math.min(v/0.5,1);const bg=`rgba(168,85,247,${(intensity*0.6).toFixed(2)})`;const tc=intensity>0.5?'#e8edf5':'#a855f7';html+=`<td style="background:${bg};color:${tc};font-family:'DM Mono',monospace;font-size:12px;font-weight:600;text-align:center;">${v.toFixed(3)}</td>`;});
+    const r2=DATA.regrCanales.r2[i];const r2c=r2>=0.4?'var(--green)':r2>=0.25?'var(--yellow)':'var(--red)';
+    html+=`<td style="text-align:center;font-family:'DM Mono',monospace;font-size:12px;font-weight:700;color:${r2c}">${(r2*100).toFixed(1)}%</td></tr>`;
+  });
+  table.innerHTML=html+'</tbody>';
+}
+
+// ── VOC ────────────────────────────────────────────────────────────────────
+let vocInited=false, obsVisible=30;
+let vocCanalChart=null, vocSegChart=null;
+let selectedVocCanal='CONTACT CENTER';
+let obsDisplayed=[];
+
+function initVoC(){
+  if(vocInited)return; vocInited=true;
+  renderVocKpis(); renderCatBarsGlobal(); renderWordcloud(); renderCatRegionalTable();
+  renderSegBars(); renderVocCanalSelector(); renderCatCanalChart(); renderCatSegChart();
+  initObsFilters(); filterObs();
+}
+
+function switchVocTab(id){
+  document.querySelectorAll('#tab-voc .tab-inner-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('#tab-voc .tab-inner-panel').forEach(p=>p.classList.remove('active'));
+  const btn=document.querySelector(`#tab-voc .tab-inner-btn[onclick*="'${id}'"]`);
+  if(btn)btn.classList.add('active');
+  const panel=document.getElementById('vocpanel-'+id);
+  if(panel)panel.classList.add('active');
+}
+
+function renderVocKpis(){
+  const cats=Object.entries(VOC.categorias).filter(([k])=>!k.toLowerCase().includes('especif')&&!k.toLowerCase().includes('ninguno')&&!k.toLowerCase().includes('ninguna'));
+  document.getElementById('vocKpis').innerHTML=`<div class="kpi-card blue"><div class="kpi-label">Total Encuestados</div><div class="kpi-value" style="font-size:36px;">${VOC.total.toLocaleString()}</div><div class="kpi-meta">Con respuesta categorizada</div></div><div class="kpi-card purple"><div class="kpi-label">Categorías Identificadas</div><div class="kpi-value" style="font-size:36px;">${Object.keys(VOC.categorias).length}</div><div class="kpi-meta">Motivos de contacto únicos</div></div><div class="kpi-card yellow"><div class="kpi-label">Principal Preocupación</div><div class="kpi-value" style="font-size:18px;letter-spacing:-.5px;line-height:1.2;margin-top:4px;">Filas & Demoras</div><div class="kpi-meta">${cats[0]?cats[0][1]+' menciones ('+((cats[0][1]/VOC.total)*100).toFixed(1)+'%)':''}</div></div><div class="kpi-card teal"><div class="kpi-label">Comentarios Abiertos</div><div class="kpi-value" style="font-size:36px;">${VOC.obs_count}</div><div class="kpi-meta">${((VOC.obs_count/VOC.total)*100).toFixed(1)}% dejó comentario</div></div>`;
+}
+
+function renderCatBarsGlobal(){
+  const entries=Object.entries(VOC.categorias);
+  const total=entries.reduce((s,[,v])=>s+v,0);
+  const colors=['#ef4444','#f59e0b','#3b7cf4','#a855f7','#14b8a6','#22c55e','#f97316','#ec4899','#84cc16','#06b6d4'];
+  document.getElementById('catBarsGlobal').innerHTML=entries.slice(0,10).map(([cat,cnt],i)=>`<div class="hbar"><div class="hbar-label" title="${cat}">${cat}</div><div class="hbar-track"><div class="hbar-fill" style="width:${(cnt/entries[0][1]*100).toFixed(0)}%;background:${colors[i%colors.length]}"></div></div><div class="hbar-val">${cnt}</div><div style="width:36px;text-align:right;font-size:11px;color:var(--text-dim)">${((cnt/total)*100).toFixed(1)}%</div></div>`).join('');
+}
+
+function renderWordcloud(){
+  const entries=VOC.top_abiertas;
+  const sizes=[28,24,22,20,18,16,15,14,13,13,12,12,12,12,12,11,11,11,11,11];
+  const colors=['#3b7cf4','#ef4444','#f59e0b','#22c55e','#a855f7','#14b8a6','#f97316','#ec4899'];
+  document.getElementById('wordcloudWrap').innerHTML=entries.map(([word,cnt],i)=>`<span class="wc-word" style="font-size:${sizes[i]||11}px;color:${colors[i%colors.length]}" title="${cnt} menciones">${word}</span>`).join('');
+}
+
+function renderCatRegionalTable(){
+  const regions=Object.keys(VOC.cat_regional);
+  let html='<table class="data-table"><thead><tr><th>Región</th><th>#1 Categoría</th><th>#2 Categoría</th><th>#3 Categoría</th></tr></thead><tbody>';
+  regions.forEach(reg=>{
+    const cats=Object.entries(VOC.cat_regional[reg]);
+    html+=`<tr><td><b style="color:var(--text)">${reg}</b></td>`;
+    for(let i=0;i<3;i++){if(cats[i]){const[cat,cnt]=cats[i];html+=`<td><span style="font-size:12px;color:var(--text)">${cat}</span> <span style="font-size:11px;color:var(--text-dim)">(${cnt})</span></td>`;}else html+='<td>—</td>';}
+    html+='</tr>';
+  });
+  document.getElementById('catRegionalTable').innerHTML=html+'</tbody></table>';
+}
+
+function renderSegBars(){
+  const segs={Detractor:'segDetractorBars',Neutro:'segNeutroBars',Promotor:'segPromotorBars'};
+  const segColors={Detractor:'#ef4444',Neutro:'#f59e0b',Promotor:'#22c55e'};
+  Object.entries(segs).forEach(([seg,divId])=>{
+    const entries=Object.entries(VOC.cat_seg[seg]||{}).slice(0,6);
+    if(!entries.length)return;
+    const max=entries[0][1];
+    document.getElementById(divId).innerHTML=entries.map(([cat,cnt])=>`<div class="hbar"><div class="hbar-label" title="${cat}">${cat}</div><div class="hbar-track"><div class="hbar-fill" style="width:${(cnt/max*100).toFixed(0)}%;background:${segColors[seg]}88"></div></div><div class="hbar-val">${cnt}</div></div>`).join('');
+  });
+}
+
+function renderVocCanalSelector(){
+  const sel=document.getElementById('vocCanalSelector');
+  Object.keys(VOC.cat_canal).forEach(canal=>{
+    const btn=document.createElement('button');
+    btn.className='canal-btn'+(canal===selectedVocCanal?' active':'');
+    btn.textContent=canal.charAt(0)+canal.slice(1).toLowerCase();
+    btn.onclick=()=>selectVocCanal(canal);
+    sel.appendChild(btn);
+  });
+  renderVocCanalBars(selectedVocCanal);
+}
+function selectVocCanal(canal){
+  selectedVocCanal=canal;
+  document.querySelectorAll('#vocCanalSelector .canal-btn').forEach((b,i)=>b.classList.toggle('active',Object.keys(VOC.cat_canal)[i]===canal));
+  renderVocCanalBars(canal);
+}
+function renderVocCanalBars(canal){
+  document.getElementById('vocCanalTitle').textContent='Categorías — '+canal.charAt(0)+canal.slice(1).toLowerCase();
+  const entries=Object.entries(VOC.cat_canal[canal]||{});
+  const max=entries[0]?.[1]||1;
+  const colors=['#3b7cf4','#f59e0b','#ef4444','#a855f7','#14b8a6','#22c55e'];
+  document.getElementById('vocCanalBarsContent').innerHTML=entries.map(([cat,cnt],i)=>`<div class="hbar"><div class="hbar-label" title="${cat}">${cat}</div><div class="hbar-track"><div class="hbar-fill" style="width:${(cnt/max*100).toFixed(0)}%;background:${colors[i%colors.length]}"></div></div><div class="hbar-val">${cnt}</div></div>`).join('');
+}
+function renderCatCanalChart(){
+  const topCats=Object.keys(VOC.categorias).slice(0,6);
+  const canales=Object.keys(VOC.cat_canal);
+  const colors=['#3b7cf4','#22c55e','#f59e0b','#a855f7','#14b8a6','#f97316','#ef4444','#ec4899'];
+  if(vocCanalChart){try{vocCanalChart.destroy();}catch(e){}}
+  vocCanalChart=new Chart(document.getElementById('chartCatCanal'),{type:'bar',data:{labels:topCats.map(c=>c.length>28?c.slice(0,26)+'…':c),datasets:canales.map((canal,i)=>({label:canal.charAt(0)+canal.slice(1).toLowerCase(),data:topCats.map(cat=>VOC.cat_canal[canal]?.[cat]||0),backgroundColor:colors[i%colors.length]+'aa',borderRadius:3,borderWidth:0}))},options:{responsive:true,maintainAspectRatio:false,scales:{x:{grid:{display:false},border:{display:false},ticks:{font:{size:10}}},y:{grid:{color:gridColor},border:{display:false}}},plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:8,padding:8,font:{size:10}}},tooltip:tooltipStyle}}});
+}
+function renderCatSegChart(){
+  const topCats=Object.entries(VOC.categorias).filter(([k])=>!k.toLowerCase().includes('especif')&&!k.toLowerCase().includes('ninguno')&&!k.toLowerCase().includes('ninguna')).slice(0,7).map(([k])=>k);
+  if(vocSegChart){try{vocSegChart.destroy();}catch(e){}}
+  vocSegChart=new Chart(document.getElementById('chartCatSeg'),{type:'bar',data:{labels:topCats.map(c=>c.length>32?c.slice(0,30)+'…':c),datasets:[{label:'Detractores',data:topCats.map(c=>VOC.cat_seg.Detractor?.[c]||0),backgroundColor:'rgba(239,68,68,.7)',borderRadius:3,borderWidth:0},{label:'Neutros',data:topCats.map(c=>VOC.cat_seg.Neutro?.[c]||0),backgroundColor:'rgba(245,158,11,.7)',borderRadius:3,borderWidth:0},{label:'Promotores',data:topCats.map(c=>VOC.cat_seg.Promotor?.[c]||0),backgroundColor:'rgba(34,197,94,.6)',borderRadius:3,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:{grid:{display:false},border:{display:false},ticks:{font:{size:10}}},y:{grid:{color:gridColor},border:{display:false}}},plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:8,padding:10}},tooltip:tooltipStyle}}});
+}
+
+function initObsFilters(){
+  const canalSel=document.getElementById('obsFilterCanal');
+  const catSel=document.getElementById('obsFilterCat');
+  [...new Set(VOC.observaciones.map(o=>o.canal))].sort().forEach(c=>{canalSel.innerHTML+=`<option>${c}</option>`;});
+  [...new Set(VOC.observaciones.map(o=>o.categoria).filter(Boolean))].sort().forEach(c=>{catSel.innerHTML+=`<option>${c}</option>`;});
+}
+function filterObs(){obsVisible=30;renderObs();}
+function renderObs(){
+  const canal=document.getElementById('obsFilterCanal').value;
+  const seg=document.getElementById('obsFilterSeg').value;
+  const cat=document.getElementById('obsFilterCat').value;
+  const filtered=VOC.observaciones.filter(o=>(!canal||o.canal===canal)&&(!seg||o.segmento===seg)&&(!cat||o.categoria===cat));
+  document.getElementById('obsCount').textContent=filtered.length+' comentarios';
+  document.getElementById('obsGrid').innerHTML=filtered.slice(0,obsVisible).map(o=>`<div class="comment-card"><div class="cc-header"><span class="seg-badge ${o.segmento}">${o.segmento}</span><span class="metric-pill nps" style="font-size:11px;padding:2px 8px;">NPS ${o.nps}</span>${o.categoria?`<span class="metric-pill purple" style="font-size:11px;padding:2px 8px;">${o.categoria}</span>`:''}</div><div class="cc-text">${o.texto}</div><div class="cc-source">${o.canal} · ${o.regional}</div></div>`).join('');
+  const sm=document.getElementById('obsShowMore');
+  sm.innerHTML=filtered.length>obsVisible?`<button class="action-btn secondary" onclick="obsVisible+=30;renderObs()">Ver ${Math.min(30,filtered.length-obsVisible)} más de ${filtered.length-obsVisible} restantes</button>`:'';
+}
+
+// ── CARGAR DATOS ───────────────────────────────────────────────────────────
+let uploadedFileData=null, currentEscala='1-5', pendingMetrics=null;
+function initCargar(){renderPeriodosList();}
+function renderPeriodosList(){
+  const list=document.getElementById('periodosList');
+  const count=document.getElementById('periodosCount');
+  if(!list)return;
+  const base=DATA.tendencia;
+  const todos=base.quarters.map((q,i)=>({label:q,nps:base.nps[i],ces:base.ces[i],csat:base.csat[i],escala:i<4?'0-10':'1-5',isBase:true,atributos:[base.atributos.tangibles[i],base.atributos.fiabilidad[i],base.atributos.respuesta[i],base.atributos.seguridad[i],base.atributos.empatia[i]]}));
+  const all=[...todos,...DATA.periodosExtra];
+  count.textContent=all.length+' períodos';
+  list.innerHTML=all.map((p,idx)=>`<div class="periodo-item"><span class="p-label">${p.label}</span><div class="p-metrics"><span class="p-metric">NPS: <b style="color:${npsColor(p.nps)}">${pct(p.nps)}</b></span>${p.ces?`<span class="p-metric">CES: <b style="color:var(--teal)">${pct(p.ces)}</b></span>`:''}<span class="p-metric">CSAT: <b style="color:var(--green)">${pct(p.csat)}</b></span></div><span class="p-scale">Escala: ${p.escala}</span>${!p.isBase?`<button class="action-btn danger" style="padding:5px 12px;font-size:11px;margin-left:auto;" onclick="eliminarPeriodo(${idx-todos.length})">✕</button>`:'<span style="font-size:10px;color:var(--text-dim);margin-left:auto">Base</span>'}</div>`).join('');
+}
+function eliminarPeriodo(i){
+  const extra=DATA.periodosExtra[i];
+  DATA.periodosExtra.splice(i,1);
+  const qi=DATA.tendencia.quarters.indexOf(extra.label);
+  if(qi>=5){['quarters','nps','ces','csat','bench'].forEach(k=>DATA.tendencia[k].splice(qi,1));['tangibles','fiabilidad','respuesta','seguridad','empatia'].forEach(k=>DATA.tendencia.atributos[k].splice(qi,1));}
+  renderPeriodosList(); initTendencia();
+}
+function setEscala(e){currentEscala=e;document.getElementById('escalaBtn05').classList.toggle('active',e==='0-10');document.getElementById('escalaBtn15').classList.toggle('active',e==='1-5');document.getElementById('escalaWarning').style.display=e==='0-10'?'block':'none';if(uploadedFileData)recalcFromData(uploadedFileData);}
+function getPeriodoLabel(){return document.getElementById('newPeriodoQ').value+' '+document.getElementById('newPeriodoY').value;}
+function handleFileSelect(e){const file=e.target.files[0];if(!file)return;processFile(file);}
+const uploadZoneEl=document.getElementById('uploadZone');
+if(uploadZoneEl){uploadZoneEl.addEventListener('dragover',e=>{e.preventDefault();uploadZoneEl.classList.add('drag-over')});uploadZoneEl.addEventListener('dragleave',()=>uploadZoneEl.classList.remove('drag-over'));uploadZoneEl.addEventListener('drop',e=>{e.preventDefault();uploadZoneEl.classList.remove('drag-over');if(e.dataTransfer.files[0])processFile(e.dataTransfer.files[0]);});}
+function processFile(file){
+  showFileCard(file.name,'Procesando...','loading');
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(ext==='csv'){const r=new FileReader();r.onload=e=>{try{const d=parseCSV(e.target.result);uploadedFileData=d;recalcFromData(d);showFileCard(file.name,d.length+' filas','ok');}catch(err){showFileCard(file.name,'Error: '+err.message,'err');}};r.readAsText(file);}
+  else{const r=new FileReader();r.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});let ws=null,sn='';const pref=['BASE CONSOLIDADA','Base Consolidada','base consolidada','BASE'];for(const n of pref){if(wb.SheetNames.includes(n)){ws=wb.Sheets[n];sn=n;break;}}if(!ws){ws=wb.Sheets[wb.SheetNames[0]];sn=wb.SheetNames[0];}const raw=XLSX.utils.sheet_to_json(ws,{header:1,defval:null});const d=parseXLSXData(raw);uploadedFileData=d;recalcFromData(d);showFileCard(file.name,'Hoja "'+sn+'" · procesado','ok');}catch(err){showFileCard(file.name,'Error: '+err.message,'err');}};r.readAsArrayBuffer(file);}
+}
+function parseCSV(text){const lines=text.trim().split('\n');const headers=lines[0].split(/[,;\t]/).map(h=>h.trim().replace(/"/g,''));return lines.slice(1).filter(l=>l.trim()).map(line=>{const vals=line.split(/[,;\t]/).map(v=>v.trim().replace(/"/g,''));const obj={};headers.forEach((h,i)=>obj[h]=isNaN(vals[i])?vals[i]:vals[i]!==''?Number(vals[i]):null);return obj;});}
+function parseXLSXData(rawData){
+  let headerRow=-1;for(let i=0;i<Math.min(10,rawData.length);i++){if(rawData[i].filter(v=>v!==null&&v!==undefined).length>=4){headerRow=i;break;}}
+  if(headerRow<0)throw new Error('No se encontró fila de encabezados');
+  const headers=rawData[headerRow].map(h=>h!==null?String(h).trim():'');
+  const next=rawData[headerRow+1];
+  if(next&&(next[4]===0||next[4]===null)&&typeof next[5]==='number')return{_isFreqTable:true,_raw:rawData,_headerRow:headerRow};
+  const rows=[];
+  for(let i=headerRow+1;i<rawData.length;i++){if(!rawData[i]||rawData[i].every(v=>v===null))continue;const obj={};headers.forEach((h,j)=>{if(h)obj[h]=rawData[i][j];});rows.push(obj);}
+  return rows.map(row=>{const mapped={};const km={nps:['NPS','nps'],ces:['CES','ces'],csat:['CSAT','csat'],canal:['Canal','canal','CANAL'],region:['Regional','regional'],tangibles:['Elementos Tangibles','tangibles'],fiabilidad:['Fiabilidad','fiabilidad'],respuesta:['Capacidad de Respuesta','respuesta'],seguridad:['Seguridad','seguridad'],empatia:['Empatía','empatia','Empatia']};Object.entries(km).forEach(([key,aliases])=>{for(const alias of aliases){const found=Object.keys(row).find(k=>k.toLowerCase().includes(alias.toLowerCase()));if(found!==undefined){mapped[key]=row[found];break;}}});return{...row,...mapped};});
+}
+function recalcFromData(data){
+  let metrics;
+  if(data&&data._isFreqTable)metrics=calcMetricsFromFreqTable(data._raw,data._headerRow);
+  else if(Array.isArray(data)&&data.length>0)metrics=calcMetricsFromRows(data);
+  else return;
+  pendingMetrics=metrics; renderPreview(metrics);
+  document.getElementById('btnAgregar').disabled=!metrics||metrics.nps===null;
+}
+function calcMetricsFromRows(rows){
+  const get=(row,key)=>{const v=row[key];return(v!==null&&v!==undefined&&!isNaN(v))?Number(v):null;};
+  const npsRows=rows.filter(r=>get(r,'nps')!==null);let prom=0,det=0;npsRows.forEach(r=>{const v=get(r,'nps');if(v>=9)prom++;else if(v<=6)det++;});
+  const cesRows=rows.filter(r=>get(r,'ces')!==null);const ces67=cesRows.filter(r=>get(r,'ces')>=6).length;
+  const csatRows=rows.filter(r=>get(r,'csat')!==null);
+  const csatTop=csatRows.filter(r=>currentEscala==='1-5'?get(r,'csat')>=4:get(r,'csat')>=8).length;
+  const csatBot=csatRows.filter(r=>currentEscala==='1-5'?get(r,'csat')===1:get(r,'csat')<=1).length;
+  const atrKeys=['tangibles','fiabilidad','respuesta','seguridad','empatia'];
+  const atributos=atrKeys.map(key=>{const ar=rows.filter(r=>get(r,key)!==null);if(!ar.length)return null;const top=ar.filter(r=>currentEscala==='1-5'?get(r,key)>=4:get(r,key)>=8).length;return top/ar.length;});
+  return{nps:npsRows.length>0?(prom-det)/npsRows.length:null,ces:cesRows.length>0?ces67/cesRows.length:null,csat:csatRows.length>0?csatTop/csatRows.length:null,dsat:csatRows.length>0?csatBot/csatRows.length:null,atributos,n_nps:npsRows.length,n_ces:cesRows.length,n_csat:csatRows.length,promotores:npsRows.length>0?prom/npsRows.length:null,detractores:npsRows.length>0?det/npsRows.length:null};
+}
+function calcMetricsFromFreqTable(rawData,headerRow){
+  const colMap={nps:5,ces:6,csat:7,tangibles:8,fiabilidad:9,respuesta:10,seguridad:11,empatia:12};
+  const totals={nps:0,ces:0,csat:0,tangibles:0,fiabilidad:0,respuesta:0,seguridad:0,empatia:0};
+  const tops={nps:0,ces:0,csat:0,tangibles:0,fiabilidad:0,respuesta:0,seguridad:0,empatia:0};
+  const bots={nps:0,csat:0};
+  for(let i=headerRow+1;i<rawData.length;i++){const row=rawData[i];if(!row)continue;const score=row[4];if(typeof score!=='number')continue;Object.entries(colMap).forEach(([key,col])=>{const cnt=row[col];if(!cnt||cnt<=0)return;totals[key]+=cnt;if(key==='nps'){if(score>=9)tops.nps+=cnt;if(score<=6)bots.nps+=cnt;}else if(key==='ces'){if(score>=6)tops.ces+=cnt;}else{if(currentEscala==='1-5'){if(score>=4)tops[key]+=cnt;if(score===1&&key==='csat')bots.csat+=cnt;}else{if(score>=8)tops[key]+=cnt;if(score<=1&&key==='csat')bots.csat+=cnt;}}});}
+  const atrKeys=['tangibles','fiabilidad','respuesta','seguridad','empatia'];
+  return{nps:totals.nps>0?(tops.nps-bots.nps)/totals.nps:null,ces:totals.ces>0?tops.ces/totals.ces:null,csat:totals.csat>0?tops.csat/totals.csat:null,dsat:totals.csat>0?bots.csat/totals.csat:null,atributos:atrKeys.map(k=>totals[k]>0?tops[k]/totals[k]:null),n_nps:totals.nps,n_ces:totals.ces,n_csat:totals.csat};
+}
+function renderPreview(m){
+  const atrNames=['Elem. Tangibles','Fiabilidad','Cap. Respuesta','Seguridad','Empatía'];
+  const p=getPeriodoLabel();
+  document.getElementById('previewContent').innerHTML=`<div class="success-banner"><span style="font-size:22px;">✓</span><div><div style="font-size:14px;font-weight:600;color:var(--green)">Archivo procesado — ${p}</div><div style="font-size:12px;color:var(--text-muted)">n NPS = ${m.n_nps} · n CSAT = ${m.n_csat} · escala ${currentEscala}</div></div></div><div class="grid-4" style="margin-bottom:16px;"><div class="kpi-card blue" style="padding:16px;"><div class="kpi-label">NPS</div><div class="kpi-value" style="font-size:32px;color:${npsColor(m.nps||0)}">${m.nps!==null?pct(m.nps):'—'}</div></div><div class="kpi-card teal" style="padding:16px;"><div class="kpi-label">CES</div><div class="kpi-value" style="font-size:32px;">${m.ces!==null?pct(m.ces):'—'}</div></div><div class="kpi-card green" style="padding:16px;"><div class="kpi-label">CSAT</div><div class="kpi-value" style="font-size:32px;">${m.csat!==null?pct(m.csat):'—'}</div></div><div class="kpi-card red" style="padding:16px;"><div class="kpi-label">DSAT</div><div class="kpi-value" style="font-size:32px;">${m.dsat!==null?pct(m.dsat):'—'}</div></div></div><div class="chart-card" style="padding:16px;"><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:12px;">Atributos</div>${atrNames.map((name,i)=>`<div class="bar-gauge-wrap"><div class="bar-gauge-label"><span>${name}</span><span style="color:var(--green)">${m.atributos[i]!==null?pct(m.atributos[i]):'—'}</span></div><div class="bar-gauge-track"><div class="bar-gauge-fill" style="width:${m.atributos[i]?(m.atributos[i]*100).toFixed(0):0}%;background:linear-gradient(90deg,var(--accent),var(--teal))"></div></div></div>`).join('')}</div>`;
+}
+function agregarPeriodo(){
+  if(!pendingMetrics)return;
+  const label=getPeriodoLabel();
+  const allLabels=[...DATA.tendencia.quarters,...DATA.periodosExtra.map(p=>p.label)];
+  if(allLabels.includes(label)){document.getElementById('addResult').innerHTML=`<div class="warning-banner">⚠ El período <b>${label}</b> ya existe.</div>`;return;}
+  DATA.periodosExtra.push({label,escala:currentEscala,...pendingMetrics});
+  DATA.tendencia.quarters.push(label);DATA.tendencia.nps.push(pendingMetrics.nps);DATA.tendencia.ces.push(pendingMetrics.ces);DATA.tendencia.csat.push(pendingMetrics.csat);DATA.tendencia.bench.push(0.68);
+  ['tangibles','fiabilidad','respuesta','seguridad','empatia'].forEach((k,i)=>DATA.tendencia.atributos[k].push(pendingMetrics.atributos[i]));
+  document.getElementById('addResult').innerHTML=`<div class="success-banner"><span style="font-size:22px;">🎉</span><div><div style="font-size:14px;font-weight:600;color:var(--green)">¡Período ${label} agregado!</div><div style="font-size:12px;color:var(--text-muted)">Los gráficos de tendencia se actualizaron.</div></div></div>`;
+  renderPeriodosList(); initTendencia(); resetUpload(true);
+}
+function resetUpload(keepResult){
+  uploadedFileData=null;pendingMetrics=null;
+  document.getElementById('fileCardContainer').innerHTML='';
+  document.getElementById('previewContent').innerHTML='<div style="font-size:13px;color:var(--text-dim);padding:20px 0;">Cargá un archivo en el paso 2 para ver la vista previa.</div>';
+  document.getElementById('btnAgregar').disabled=true;
+  document.getElementById('fileInput').value='';
+  if(!keepResult)document.getElementById('addResult').innerHTML='';
+}
+function showFileCard(name,meta,status){
+  const icons={loading:'⏳',ok:'📊',err:'⚠️'};const labels={loading:'',ok:'✓ Listo',err:'✗ Error'};const sc=status==='ok'?'ok':status==='err'?'err':'';
+  document.getElementById('fileCardContainer').innerHTML=`<div class="file-card ${status==='ok'?'loaded':status==='err'?'error':''}"><span class="file-icon">${icons[status]}</span><div class="file-info"><div class="file-name">${name}</div><div class="file-meta">${meta}</div></div><span class="file-status ${sc}">${labels[status]}</span></div>`;
+}
+
+</script>
+</body>
+</html>
